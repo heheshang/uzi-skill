@@ -15,6 +15,8 @@
 
 **A-share / HK / US deep-analysis engine — with first-class Chinese-market coverage Western terminals don't touch. 66 investors × 9 schools × 22 dimensions × 22 institutional methods, all free data sources, zero API keys. Single Rust binary `uzi`. v3.10.0: rebuilt report + landing-page motion · [live site](https://heheshang.github.io/uzi-skill/).**
 
+> 🌐 **First-time Pages setup**: GitHub `Settings → Pages → Deploy from a branch → main / (root)`. The landing page is the repo-root `index.html`; it uses `assets/vendor/` and `docs/screenshots/` directly, with no build step.
+
 **This repository is the Rust re-implementation of the upstream [`wbh604/UZI-Skill`](https://github.com/wbh604/UZI-Skill)** — the whole analysis engine is compiled into one binary (`uzi`) you run from the repository root; the crate workspace lives in `crates/`. Behavior is byte-for-byte aligned with the Python line, locked down by the golden diff tests in [`tools/golden/`](tools/golden/README.md).
 
 [Install](#install) · [Usage](#usage) · [Three Depths](#-three-analysis-depths-new-in-v2103) · [Jury Panel](#-66-investor-jury) · [Serenity 🆕](#-group-i--serenity--ai-chokepoint-hunter) · [Methods](#-22-institutional-methods) · [Self-Review](#-mechanical-self-review-gate-new-in-v29) · [Screenshots](#-what-the-report-looks-like) · [Data Sources](#-data-sources) · [Project Layout](#-project-layout-v3x-architecture) · [FAQ](#-faq) · [Changelog](#-changelog) · [Contributors](CONTRIBUTORS.md)

@@ -22,6 +22,8 @@
 
 A 股 / 港股 / 美股 · 个股深度分析引擎 · **66 位评审团 × 9 大流派 × 22 维数据 × 22 种机构方法** · 最新 **v3.10.0**：报告动效重构建 + 独立落地页 · [在线主页](https://heheshang.github.io/uzi-skill/) · 完整演进见 [更新日志](#-更新日志)
 
+> 🌐 **在线主页首次启用**：GitHub `Settings → Pages → Deploy from a branch → main / (root)`。落地页是仓库根目录的 `index.html`，依赖 `assets/vendor/` 与 `docs/screenshots/`，无需构建。
+
 **本仓库是上游 [`wbh604/UZI-Skill`](https://github.com/wbh604/UZI-Skill) 的 Rust 重实现**：把原来一整套 Python 业务代码，重写成**单一二进制 `uzi`**（crate 工作区在 `crates/`）。行为与上游逐字节对齐，差分测试见 [`tools/golden/`](tools/golden/README.md)。
 
 [安装](#安装) · [用法](#用法) · [三档深度](#-三档思考深度v2103-新增) · [评审团](#-66-位评审团) · [Serenity 🆕](#-i-组--serenity--ai-卡位瓶颈猎手) · [机构方法](#-22-种机构级方法) · [自查 gate](#-机械级自查-gatev29-起) · [报告截图](#-报告长什么样) · [数据源](#-数据源) · [项目结构](#-项目结构v3x-架构) · [FAQ](#-faq) · [入群交流测试](#-测试交流群) · [Contributors](CONTRIBUTORS.md)
