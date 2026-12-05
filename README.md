@@ -20,7 +20,7 @@
 [![Methods](https://img.shields.io/badge/Institutional%20Methods-22-red)]()
 [![Self-Review](https://img.shields.io/badge/Self--Review-17%20checks-blueviolet)](crates/uzi-review/src/self_review.rs)
 
-A 股 / 港股 / 美股 · 个股深度分析引擎 · **66 位评审团 × 9 大流派 × 22 维数据 × 22 种机构方法** · 最新 **v3.10.0**：报告动效重构建 + 独立落地页 · [在线主页](https://heheshang.github.io/uzi-skill/) · 完整演进见 [更新日志](#-更新日志)
+A 股 / 港股 / 美股 · 个股深度分析引擎 · **66 位评审团 × 9 大流派 × 22 维数据 × 22 种机构方法** · 最新 **v3.10.1**：报告动效重构建 + 独立落地页 + 插件安装路径修复 · [在线主页](https://heheshang.github.io/uzi-skill/) · 完整演进见 [更新日志](#-更新日志)
 
 > 🌐 **在线主页首次启用**：GitHub `Settings → Pages → Deploy from a branch → main / (root)`。落地页是仓库根目录的 `index.html`，依赖 `assets/vendor/` 与 `docs/screenshots/`，无需构建。
 
@@ -57,7 +57,8 @@ A 股 / 港股 / 美股 · 个股深度分析引擎 · **66 位评审团 × 9 �
 /stock-deep-analyzer:dcf 600519                ← DCF 估值专项
 ```
 
-> 💡 **当前最新稳定版 v3.10.0** · 完整演进见 [更新日志](#-更新日志)：
+> 💡 **当前最新稳定版 v3.10.1** · 完整演进见 [更新日志](#-更新日志)：
+> - **插件安装路径修复**（v3.10.1）：SessionStart hook 解析 `$PLUGIN_ROOT/uzi` 并把绝对路径注入 `UZI_BIN`；skill 文档明确 marketplace 安装场景不要假设 cwd 有 `./uzi`
 > - **前端动效重构建**（v3.10.0）：报告模板接入 Three.js / GSAP + ScrollTrigger / Anime.js / Particles.js / Typed.js / Rough.js，全部本地 vendor 并在 standalone 中内联；新增 [GitHub Pages 落地页](https://heheshang.github.io/uzi-skill/)（Locomotive Scroll + Reveal.js 演示模式）
 > - **FCF 修复**（v3.9.5）：`fcf_latest_yi = OCF − capex`（读 `CONSTRUCT_LONG_ASSET`），DCF 不再把经营现金流当自由现金流；marketplace 名为 `uzi-rust`，与上游 `uzi-skill` 共存
 > - **66 位评审团 · 9 大流派**（v3.7 新增 a16z Andreessen / Naval / 黄仁勋 / 马斯克 / 高瓴张磊 / Burry / Chanos 等 13 位 + 独立 I 组 Serenity AI 卡位猎手）· 242 条量化规则
@@ -995,6 +996,7 @@ A: 2026-04-17 前跑过"工业金属 / 工业母机 / 工业机械"相关股票�
 
 | 版本 | 日期 | 主要变化 |
 |---|---|---|
+| **v3.10.1** | 2026-12-05 | **插件安装可用性修复** · ① SessionStart hook 现在会解析 `$PLUGIN_ROOT/uzi`（marketplace 安装的预编译二进制），并把绝对路径写进 `UZI_BIN` 上下文；此前只找 `target/release/uzi` 或 PATH，导致插件装好后 agent 在用户 cwd 找不到 `./uzi`。② `SKILL.md` / `deep-analysis` 明确插件安装场景应执行 `$UZI_BIN`，不要假设 cwd 有二进制。③ 从干净 git archive 安装，避免把 `target/`、`.cache/`、`reports/` 拷进插件缓存（15GB → 32MB）。 |
 | **v3.10.0** | 2026-12-05 | **前端动效重构建 + 落地页** · ① 报告模板接入 Three.js（本地 boot 场景）、GSAP + ScrollTrigger（进度条 / 章节线）、Anime.js（指标 chips）、Particles.js（hero 背景）、Typed.js（kicker）、Rough.js（手绘章节下划线）；所有库放在 `assets/vendor/`，standalone 构建时内联，保持离线单文件。② 新增 `index.html` GitHub Pages 落地页：Three.js 线框球 + Particles.js hero、GSAP 计数器 / 滚动揭示、Anime.js 微交互、Typed.js 轮播文案、Rough.js 手绘线、Locomotive Scroll 平滑滚动、Reveal.js 报告演示模式。③ 修复报告顶栏 `UZI v?`（plugin.json 路径多向上找了两级）、生成报告里 `../tools/...` 预览脚本 404、HTTP server 测试固定端口 flaky（改用 ephemeral port + 唯一临时目录）。全量 456 测试通过 |
 | **v3.9.5** | 2026-12-05 | **FCF 语义修复 + marketplace 改名** · ① `1_financials` 新增 `capex_yi` / `free_cash_flow_yi`（来自 `CONSTRUCT_LONG_ASSET`），`fcf_latest_yi` 改为真实 `OCF − capex`；`fcf_is_proxy` 仅在两分量齐全时为 `false`，capex 缺失时显式标记 `fcf_basis=ocf_only`。002273.SZ 的 DCF 从 ¥33.89 / +37.4%（深度低估）修正为 ¥15.1 / −29.9%（略微高估）。② marketplace 名从 `uzi-skill` 改为 `uzi-rust`，避免与上游 `wbh604/UZI-Skill` 冲突；README 增加 GitHub HTTPS clone 被重置时的 SSH 本地路径安装兜底。全量 456 测试通过 |
 | **v3.9.4** | 2026-08-08 | **前端显示修复 + 美化（kimi-k3）** · ① None 泄漏清零：政策面（方向/补贴/监管/反垄断）与资金面"主力资金 20日"在数据源返回 null 时曾直接显示 `None`，现统一兜底为 "—"/"数据暂缺"。② 移动端图表裁切：sparkline SVG 固定 220px 宽度撑破容器（LBO 的 EBITDA 路径/债务偿还、维度卡迷你图），改为 `width:100%` 自适应 + 移动端单列堆叠；敏感性表/机构建模表移动端横向可滚动。③ 治理面措辞："关联交易/违规"此前仅因搜过查询词就显示"未发现"，改为中性"暂无公开违规记录"。④ 抄作业卡片标签与正文粘连，改为标签不换行+留白+正文右对齐。⑤ 美化：维度卡顶部常驻分级色条（高绿/中金/低红）+ hover 高亮、全局平滑锚点滚动、文本选择色、`:focus-visible` 聚焦环、细滚动条、section/卡片进入视口轻浮现（尊重 `prefers-reduced-motion`）、TOC 锚点 `scroll-margin` 防遮挡。⑥ 版本对齐：3 个子 skill（investor-panel/lhb-analyzer/trap-detector）原停在 3.9.2 与主 manifest 不一致，全部统一 bump 到 3.9.4。全量回归通过 |

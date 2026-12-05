@@ -1,7 +1,7 @@
 ---
 name: deep-analysis
 description: 个股深度分析的核心工作流（Rust 实现）。当用户要求"深度分析 / 全面分析 / 帮我看看 / 值不值得买 / DCF / 机构建模 / 首次覆盖 / 投委会备忘录"等涉及个股研究的请求时触发。覆盖 A 股、港股、美股、加密货币，产出 22 维数据 + 66 位大佬量化评审 + 机构级估值建模（DCF/Comps/LBO/3-Stmt/Merger；加密货币走 NVT 网络价值折现）+ 研究产物（首次覆盖/财报解读/催化剂日历/投资逻辑追踪/晨报/量化筛选/行业综述）+ 决策方法（IC Memo/DD/Porter/单位经济/VCP/再平衡）+ 杀猪盘检测，最终生成 Bloomberg 风格 HTML 报告 + 社交分享战报。关键词：股票、个股、深度分析、估值、DCF、comps、首次覆盖、IC memo、杀猪盘、龙虎榜、加密货币、比特币、BTC。
-version: 3.10.0
+version: 3.10.1
 author: FloatFu-true
 license: MIT
 metadata:
@@ -81,7 +81,14 @@ uzi <ticker> --method <NAME>       # stdout 纯 JSON，可直接 jq
 **运行不需要 Rust 源码**：仓库自带预编译二进制 `./uzi`。下文命令里的 `uzi` 都指
 **从仓库根目录**执行 `./uzi`（或已加入 `PATH` 的同名二进制）——`assets/` 与
 `skills/deep-analysis/personas/` 按 cwd 解析，换目录时用 `UZI_ASSETS_DIR` /
-`UZI_PERSONAS_DIR` 指回仓库。源码构建（仅改代码 / 非 macOS-arm64 平台需要）：
+`UZI_PERSONAS_DIR` 指回仓库。
+
+> 📦 **插件安装场景（Claude Code marketplace）**：二进制在
+> `${CLAUDE_PLUGIN_ROOT}/uzi`，不在 PATH 上，也不在当前工作目录。SessionStart hook
+> 会把它的绝对路径写进上下文（`UZI_BIN`），**请直接执行该绝对路径**；不要假设
+> cwd 里有 `./uzi`。其余命令与参数完全一致。
+
+源码构建（仅改代码 / 非 macOS-arm64 平台需要）：
 
 ```bash
 cargo build --release -p uzi-cli      # 产物: target/release/uzi

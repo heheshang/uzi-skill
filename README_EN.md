@@ -13,7 +13,7 @@
 [![Methods](https://img.shields.io/badge/Institutional%20Methods-22-red)]()
 [![Self-Review](https://img.shields.io/badge/Self--Review-17%20checks-blueviolet)](crates/uzi-review/src/self_review.rs)
 
-**A-share / HK / US deep-analysis engine — with first-class Chinese-market coverage Western terminals don't touch. 66 investors × 9 schools × 22 dimensions × 22 institutional methods, all free data sources, zero API keys. Single Rust binary `uzi`. v3.10.0: rebuilt report + landing-page motion · [live site](https://heheshang.github.io/uzi-skill/).**
+**A-share / HK / US deep-analysis engine — with first-class Chinese-market coverage Western terminals don't touch. 66 investors × 9 schools × 22 dimensions × 22 institutional methods, all free data sources, zero API keys. Single Rust binary `uzi`. v3.10.1: rebuilt report + landing-page motion + plugin install path fix · [live site](https://heheshang.github.io/uzi-skill/).**
 
 > 🌐 **First-time Pages setup**: GitHub `Settings → Pages → Deploy from a branch → main / (root)`. The landing page is the repo-root `index.html`; it uses `assets/vendor/` and `docs/screenshots/` directly, with no build step.
 
@@ -66,7 +66,8 @@ The four commands you'll use most (say them to any agent):
 /stock-deep-analyzer:dcf 600519                ← DCF valuation
 ```
 
-> 💡 **Latest stable: v3.10.0** · full history in [Changelog](#-changelog):
+> 💡 **Latest stable: v3.10.1** · full history in [Changelog](#-changelog):
+> - **Plugin install path fix** (v3.10.1): the SessionStart hook now resolves `$PLUGIN_ROOT/uzi` and injects the absolute path as `UZI_BIN`; the skill docs no longer assume `./uzi` exists in the user's cwd
 > - **Rebuilt frontend motion** (v3.10.0): report template now runs Three.js / GSAP + ScrollTrigger / Anime.js / Particles.js / Typed.js / Rough.js from local `assets/vendor/` files, inlined into the standalone HTML; new [GitHub Pages landing page](https://heheshang.github.io/uzi-skill/) with Locomotive Scroll and a Reveal.js deck
 > - **FCF fix** (v3.9.5): `fcf_latest_yi = OCF − capex` (from `CONSTRUCT_LONG_ASSET`), so DCF no longer treats operating cash flow as free cash flow; marketplace renamed `uzi-rust` to coexist with upstream
 > - **66 investors · 9 schools** (v3.7 added a16z Andreessen / Naval / Jensen Huang / Musk / Zhang Lei / Burry / Chanos + the standalone Group-I Serenity) · 242 quantified rules
@@ -946,6 +947,7 @@ A: If you analyzed "industrial metals / machine tools / industrial machinery" st
 
 | Version | Date | Highlights |
 |---|---|---|
+| **v3.10.1** | 2026-12-05 | **Plugin install usability fix** · The SessionStart hook now resolves `$PLUGIN_ROOT/uzi` (the prebuilt binary shipped by a marketplace install) and writes its absolute path into the `UZI_BIN` context; previously it only looked at `target/release/uzi` or `PATH`, so an installed agent could not find `./uzi` in the user's cwd. The skill docs now tell agents to run `$UZI_BIN` in plugin installs. Install from a clean `git archive` so `target/`, `.cache/` and `reports/` never enter the plugin cache (15GB → 32MB). |
 | **v3.10.0** | 2026-12-05 | **Frontend motion rebuild + landing page** · The report template now uses Three.js (local boot scene), GSAP + ScrollTrigger (progress bar / section rules), Anime.js (metric chips), Particles.js (hero background), Typed.js (kicker), Rough.js (hand-drawn section underlines). All libraries live in `assets/vendor/` and are inlined into the standalone file, preserving the offline single-file report. New `index.html` GitHub Pages landing page: Three.js wireframe orb + Particles.js hero, GSAP counters/reveals, Anime.js micro-interactions, Typed.js rotating copy, Rough.js underlines, Locomotive Scroll, and a Reveal.js report deck. Fixes the `UZI v?` version in the report topbar (wrong plugin.json traversal), the `../tools/...` preview 404 in generated reports, and the fixed-port flaky HTTP server test (ephemeral port + unique temp dir). 456 tests pass. |
 | **v3.9.5** | 2026-12-05 | **FCF semantics fix + marketplace rename** · `1_financials` now emits `capex_yi` / `free_cash_flow_yi` (from `CONSTRUCT_LONG_ASSET`), and `fcf_latest_yi` is the measured `OCF − capex`; `fcf_is_proxy` is `false` only when both components exist, with `fcf_basis=ocf_only` when capex is missing. 002273.SZ DCF moves from ¥33.89 / +37.4% (undervalued) to ¥15.1 / −29.9% (slightly overvalued). Marketplace renamed `uzi-skill` → `uzi-rust` to coexist with upstream `wbh604/UZI-Skill`; README adds an SSH/local-path install path for networks where GitHub HTTPS clone is reset. 456 tests pass. |
 | **v3.9.4** | 2026-08-08 | Front-end display fixes + polish (kimi-k3): null leakage eliminated (policy/capital-flow fields render "—"/"data pending" instead of `None`); mobile chart clipping fixed (sparkline `width:100%` + single-column stacking, scrollable sensitivity tables); governance wording changed to the neutral "no public violation record found"; watchlist card label spacing; tier color bars on dim cards, smooth anchor scrolling, selection color, `:focus-visible` ring, thin scrollbars, viewport fade-in (respects `prefers-reduced-motion`), TOC `scroll-margin`; 3 sub-skills bumped to 3.9.4. |

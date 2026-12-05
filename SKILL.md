@@ -1,7 +1,7 @@
 ---
 name: uzi
 description: A-share, Hong Kong, US stock, and crypto analysis skill for deep research, quick scans, investor panel review, hot-money/LHB analysis, trap detection, valuation, IC memos, and Bloomberg-style HTML reports. Rust implementation of UZI-Skill.
-version: 3.10.0
+version: 3.10.1
 author: FloatFu-true
 license: MIT
 metadata:
@@ -64,8 +64,12 @@ uzi --portfolio p.csv --method rebalance
 （或 `UZI_REPO_ROOT`）指回仓库。其他平台 / 要改代码 → 源码构建见 [`README.md`](README.md)
 与 [`AGENTS.md`](AGENTS.md)。
 
+> 📦 **插件安装场景**：二进制在 `${CLAUDE_PLUGIN_ROOT}/uzi`，不在 PATH 上。SessionStart
+> hook 会把它的绝对路径注入上下文（`UZI_BIN`）；所有 `uzi` 命令请优先用该绝对路径执行，
+> 不要假设 cwd 里有 `./uzi`。
+
 ```bash
-./uzi --version        # 冒烟：应打印 uzi 3.10.0
+./uzi --version        # 冒烟：应打印 uzi 3.10.1
 ./uzi --preview        # 离线出 mock 报告（验证报告层，不联网）
 
 uzi 600519.SH                             # 一把跑完（快速模式，评委为规则引擎输出）

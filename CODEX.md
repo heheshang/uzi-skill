@@ -95,7 +95,7 @@ crates/uzi-cli/src/stages.rs
 cd <repo-root>
 
 # 1. 直接跑仓库自带二进制，不要找 scripts/ 或 Python 入口（改代码才重新构建）
-./uzi --version                                  # 冒烟 · 应打印 uzi 3.10.0
+./uzi --version                                  # 冒烟 · 应打印 uzi 3.10.1
 cargo build --release -p uzi-cli                 # 仅源码改动后需要 · 产物 target/release/uzi
 
 # 2. 验证入口 + 离线报告模板
