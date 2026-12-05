@@ -6,8 +6,6 @@
 <title>{{NAME}} · 游资 SKILLS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" data-page-node-id="OnjtoAnpFSBoxkzP73tvG4">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin data-page-node-id="XIlVy7LDEZc1B3VfC8Odmh">
-<link rel="preconnect" href="https://unpkg.com" crossorigin data-page-node-id="uziBootPreconnect01">
-<link rel="dns-prefetch" href="https://unpkg.com" data-page-node-id="uziBootDns01">
 <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@300;400;500;600;700;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" data-page-node-id="vxTwfs2DMWWC2NcHGBhS7J">
 <style>
 /* ═══════════════════════════════════════════════════════════
@@ -2810,9 +2808,49 @@ section[id], div[id^="dim-"], .dim-card[id] { scroll-margin-top: 20px; }
   .dim-card { padding: 12px 13px; }
 }
 
+/* ═══════════════ v3.10.0 · FRONTEND EFFECTS LAYER ═══════════════ */
+/* 所有效果都是渐进增强：JS 失败 / reduced-motion 时正文保持原样。 */
+.fx-progress {
+  position: fixed; top: 0; left: 0; width: 100%; height: 2px; z-index: 10000;
+  transform: scaleX(0); transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--neon-cyan), var(--neon-gold), var(--bull-green));
+  box-shadow: 0 0 12px rgba(37, 99, 235, .35);
+  pointer-events: none;
+}
+.bento-hero { position: relative; }
+.hero-particles {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  opacity: .42; border-radius: 18px;
+}
+.bento-hero > .bento { position: relative; z-index: 1; }
+.fx-kicker {
+  margin-top: 10px; min-height: 1.4em;
+  font: 600 10px/1.4 "Fira Code", ui-monospace, monospace;
+  letter-spacing: .18em; text-transform: uppercase; color: var(--neon-cyan);
+}
+.fx-kicker .typed-cursor { color: var(--neon-gold); }
+.section-head { position: relative; }
+.fx-rough {
+  position: absolute; left: 0; bottom: -2px; height: 12px;
+  width: min(340px, 72%); pointer-events: none; opacity: .55;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-progress, .hero-particles, .fx-rough { display: none !important; }
+  .fx-kicker { min-height: 0; }
+}
+@media print {
+  .fx-progress, .hero-particles, .fx-rough, .fx-kicker { display: none !important; }
+}
+@media (max-width: 720px) {
+  .hero-particles { opacity: .22; }
+  .fx-rough { width: 60%; }
+}
+
 </style>
 </head>
 <body data-page-node-id="o0XzNl6wktZfsUe6BMeZAI">
+
+<div class="fx-progress" id="fx-progress" aria-hidden="true"></div>
 
 <!-- ─── BOOT OVERLAY · three.js 多空对撞 ─── -->
 <div class="boot-overlay" id="boot-overlay" data-page-node-id="3Wyf1fEemDO92zUyMl0MtY">
@@ -2862,10 +2900,12 @@ section[id], div[id^="dim-"], .dim-card[id] { scroll-margin-top: 20px; }
 
   <!-- ─── BENTO HERO ─── -->
   <div class="bento-hero" data-page-node-id="OYEXEr0NHZw4Dl2l0JP9ai">
+    <div class="hero-particles" id="hero-particles" aria-hidden="true"></div>
 
     <!-- name + price + one-liner -->
     <div class="bento name-card" data-page-node-id="DCPzDxHIRsGpD9VQFsxaCH">
       <div class="ticker-label" data-page-node-id="LBWgSwFIp6Paq5v86kA7QB">// {{ASSET_CLASS_LABEL}}</div>
+      <div class="fx-kicker" id="fx-kicker">22 DIMS · 66 JUDGES · 9 SCHOOLS</div>
       <h1 class="stock-name" data-page-node-id="eO3a4iwvQD6cZ9stZy8c9B">{{NAME}}</h1>
       <div class="stock-code" data-page-node-id="yQOQWFmyu1NFDGl2uEDO4t">{{TICKER}} · {{INDUSTRY}}</div>
       <div class="one-liner" data-page-node-id="DORFGIFuTf3Z6xsl1Bb86F">{{ONE_LINER}}</div>
@@ -3331,6 +3371,14 @@ section[id], div[id^="dim-"], .dim-card[id] { scroll-margin-top: 20px; }
   </div>
 </div>
 
+<!-- v3.10.0 · vendored effects libraries · inlined by the standalone builder -->
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/anime.min.js"></script>
+<script src="vendor/particles.min.js"></script>
+<script src="vendor/typed.umd.js"></script>
+<script src="vendor/rough.min.js"></script>
+<script src="vendor/three.min.js"></script>
 <script src="../tools/template_preview_layer.js"></script>
 <script>
 /* ═══════════════════════════════════════════════════════════════════
@@ -3394,20 +3442,25 @@ section[id], div[id^="dim-"], .dim-card[id] { scroll-margin-top: 20px; }
   // 所以这个预算必须覆盖下载，不能把场景时间也算进去。
   netTimer = setTimeout(() => { console.warn('[boot] three.js load timeout'); finish(); }, 7000);
 
-  // 动态加载 three.js（CDN · UMD 构建）
-  const s = document.createElement('script');
-  s.src = 'https://unpkg.com/three@0.160.0/build/three.min.js';
-  s.async = true;
-  s.onload  = () => {
+  // three.js 由本地 vendor 脚本同步加载；若缺失再动态补载本地文件。
+  function startScene() {
     clearTimeout(netTimer);
     // 兜底 2a · 启动预算：只该覆盖 WebGL 上下文创建 / 着色器编译这类同步初始化。
     // 帧循环一旦跑起来就换成 2b —— 否则软件渲染下这段初始化能吃掉 1s+，
     // 把本该留给动画的预算耗光，动画就会被腰斩。
     sceneTimer = setTimeout(() => { console.warn('[boot] init timeout'); finish(); }, 4000);
     try { runScene(); } catch (err) { console.warn('[boot] scene failed:', err); bail(); }
-  };
-  s.onerror = () => { console.warn('[boot] three.js failed to load'); bail(); };
-  document.head.appendChild(s);
+  }
+  if (window.THREE) {
+    startScene();
+  } else {
+    const s = document.createElement('script');
+    s.src = 'vendor/three.min.js';
+    s.async = true;
+    s.onload = startScene;
+    s.onerror = () => { console.warn('[boot] three.js failed to load'); bail(); };
+    document.head.appendChild(s);
+  }
 
   function runScene() {
     const THREE = window.THREE;
@@ -3965,6 +4018,181 @@ section[id], div[id^="dim-"], .dim-card[id] { scroll-margin-top: 20px; }
       ctx.fillText('生成公网链接', qrCanvas.width / 2, qrCanvas.height / 2 + 22);
     }
   }
+})();
+
+/* ═══════════════════════════════════════════════════════════════════
+   v3.10.0 · EFFECTS LAYER
+   GSAP + ScrollTrigger (progress / section rules) · Particles.js (hero)
+   · Typed.js (kicker) · Rough.js (hand-drawn rules) · Anime.js (chips).
+   Everything is progressive: a missing CDN-free vendor file or
+   prefers-reduced-motion leaves the report exactly as it was.
+   ═══════════════════════════════════════════════════════════════════ */
+(function() {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const root = document.documentElement;
+  let started = false;
+
+  function themeColors() {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    return dark
+      ? { main: '#60a5fa', link: '#93c5fd', accent: '#fbbf24' }
+      : { main: '#2563eb', link: '#64748b', accent: '#d97706' };
+  }
+
+  function initParticles() {
+    const host = document.getElementById('hero-particles');
+    if (!host || !window.particlesJS) return;
+    const render = () => {
+      try {
+        host.innerHTML = '';
+        const c = themeColors();
+        window.particlesJS(host.id, {
+          particles: {
+            number: {
+              value: window.innerWidth < 720 ? 14 : 30,
+              density: { enable: true, value_area: 900 }
+            },
+            color: { value: c.main },
+            shape: { type: 'circle' },
+            opacity: { value: 0.45, random: true },
+            size: { value: 2.2, random: true },
+            line_linked: {
+              enable: true, distance: 130, color: c.link, opacity: 0.18, width: 1
+            },
+            move: {
+              enable: true, speed: 0.6, direction: 'none',
+              random: true, straight: false, out_mode: 'out'
+            }
+          },
+          interactivity: {
+            detect_on: 'canvas',
+            events: {
+              onhover: { enable: !('ontouchstart' in window), mode: 'grab' },
+              onclick: { enable: false },
+              resize: true
+            },
+            modes: { grab: { distance: 140, line_linked: { opacity: 0.35 } } }
+          },
+          retina_detect: true
+        });
+      } catch (err) {
+        console.warn('[fx] particles failed:', err);
+      }
+    };
+    render();
+    try {
+      new MutationObserver(render)
+        .observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    } catch (_) { /* old browser */ }
+  }
+
+  function initTyped() {
+    const el = document.getElementById('fx-kicker');
+    if (!el || !window.Typed) return;
+    const text = el.textContent.trim();
+    if (!text) return;
+    el.textContent = '';
+    new window.Typed(el, {
+      strings: [text],
+      typeSpeed: 26,
+      startDelay: 250,
+      showCursor: true,
+      cursorChar: '▍',
+      smartBackspace: true
+    });
+  }
+
+  function initGsap() {
+    if (!window.gsap || !window.ScrollTrigger) return;
+    const gsap = window.gsap;
+    gsap.registerPlugin(window.ScrollTrigger);
+
+    const bar = document.getElementById('fx-progress');
+    if (bar) {
+      window.ScrollTrigger.create({
+        trigger: document.body,
+        start: 'top top',
+        end: 'bottom bottom',
+        onUpdate: (self) => { bar.style.transform = 'scaleX(' + self.progress + ')'; }
+      });
+    }
+
+    document.querySelectorAll('.section-head .section-line').forEach((line) => {
+      gsap.fromTo(line, { scaleX: 0, transformOrigin: 'left center' }, {
+        scaleX: 1,
+        duration: 0.8,
+        ease: 'power2.out',
+        scrollTrigger: { trigger: line, start: 'top 88%', once: true }
+      });
+    });
+  }
+
+  function initRough() {
+    if (!window.rough) return;
+    const heads = Array.from(document.querySelectorAll('.section-head .section-title'));
+    const draw = (title) => {
+      if (title.dataset.fxRough === '1') return;
+      const head = title.closest('.section-head');
+      if (!head) return;
+      const rect = title.getBoundingClientRect();
+      if (rect.width < 20) return;
+      const canvas = document.createElement('canvas');
+      canvas.className = 'fx-rough';
+      const cssWidth = Math.max(120, Math.min(rect.width + 24, 360));
+      canvas.width = Math.round(cssWidth * 2);
+      canvas.height = 24;
+      canvas.style.width = cssWidth + 'px';
+      head.appendChild(canvas);
+      const c = themeColors();
+      try {
+        window.rough.canvas(canvas).line(8, 16, canvas.width - 8, 14, {
+          stroke: c.accent, strokeWidth: 1.6, roughness: 1.8, bowing: 1.2
+        });
+      } catch (err) {
+        console.warn('[fx] rough failed:', err);
+        canvas.remove();
+        return;
+      }
+      title.dataset.fxRough = '1';
+    };
+    if (window.ScrollTrigger) {
+      heads.forEach((t) => window.ScrollTrigger.create({
+        trigger: t, start: 'top 88%', once: true, onEnter: () => draw(t)
+      }));
+    } else {
+      heads.forEach(draw);
+    }
+  }
+
+  function initAnime() {
+    if (!window.anime) return;
+    const chips = document.querySelectorAll('.metric-chips .chip');
+    if (!chips.length) return;
+    window.anime({
+      targets: chips,
+      translateY: [8, 0],
+      opacity: [0, 1],
+      delay: window.anime.stagger(80, { start: 200 }),
+      duration: 520,
+      easing: 'easeOutQuad'
+    });
+  }
+
+  function start() {
+    if (started) return;
+    started = true;
+    if (reduced) return;
+    try { initParticles(); } catch (e) { console.warn('[fx] particles:', e); }
+    try { initTyped(); } catch (e) { console.warn('[fx] typed:', e); }
+    try { initGsap(); } catch (e) { console.warn('[fx] gsap:', e); }
+    try { initRough(); } catch (e) { console.warn('[fx] rough:', e); }
+    try { initAnime(); } catch (e) { console.warn('[fx] anime:', e); }
+  }
+
+  if (window.__uziBootCleared === true) start();
+  else document.addEventListener('uzi:boot-clear', start, { once: true });
+  // Boot script missing / failed → still start after a short grace period.
+  setTimeout(() => { if (!started) start(); }, 4500);
 })();
 </script>
 </body>

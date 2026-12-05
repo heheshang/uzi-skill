@@ -576,9 +576,9 @@ fn render_pipeline_fallback_banner(ticker: &str) -> String {
 }
 
 fn get_plugin_version() -> String {
-    let root = assets_dir();
-    let deep = root.parent().unwrap_or(Path::new(""));
-    let repo = deep.parent().unwrap_or(Path::new("")).parent().unwrap_or(Path::new(""));
+    // `assets_dir()` is `<repo>/assets`, so the manifest sits one level up.
+    let repo = assets_dir();
+    let repo = repo.parent().unwrap_or(Path::new(""));
     let manifest = repo.join(".claude-plugin").join("plugin.json");
     if let Ok(text) = std::fs::read_to_string(&manifest) {
         if let Ok(v) = serde_json::from_str::<Value>(&text) {
@@ -740,6 +740,12 @@ pub fn assemble(ticker: &str) -> anyhow::Result<String> {
     let template_path = assets_dir().join("report-template.html");
     let mut template = std::fs::read_to_string(&template_path)
         .map_err(|e| anyhow!("{}: {e}", template_path.display()))?;
+    // The preview layer is only for opening the template in place; a generated
+    // report would 404 on `../tools/...` and has no use for it.
+    template = template.replace(
+        "<script src=\"../tools/template_preview_layer.js\"></script>",
+        "",
+    );
 
     let market_state = uzi_core::cache::market_status(&mkt, None);
 
@@ -1141,6 +1147,10 @@ pub fn assemble(ticker: &str) -> anyhow::Result<String> {
         let avatars_src = assets_dir().join("avatars");
         let _ = copy_dir(&avatars_src, &out_avatars);
     }
+
+    // Frontend effects are vendored locally (assets/vendor) so the report works
+    // offline; copy them next to the HTML, then the standalone pass inlines them.
+    let _ = copy_dir(&assets_dir().join("vendor"), &out_dir.join("vendor"));
 
     let long_active = {
         let a = get_or(&panel, "long_active", &NULL).clone();

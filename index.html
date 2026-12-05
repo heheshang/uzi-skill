@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>游资 UZI · 66 位投资大佬帮你看一只股票</title>
+<meta name="description" content="UZI-Skill：A 股 / 港股 / 美股 / 加密资产的 AI 深度分析引擎。22 维数据 × 66 位投资者 × 242 条规则 × 22 种机构方法，单一 Rust 二进制，零 API key。">
+<meta property="og:title" content="游资 UZI · 66 位投资大佬帮你看一只股票">
+<meta property="og:description" content="22 维数据 × 66 位投资者 × 242 条规则 × 22 种机构方法。单一 Rust 二进制，零 API key。">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://raw.githubusercontent.com/heheshang/uzi-skill/main/docs/screenshots/hero-score.png">
+<link rel="icon" href="assets/avatars/buffett.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/vendor/locomotive-scroll.min.css">
+<link rel="stylesheet" href="assets/vendor/reveal.css">
+<style>
+:root {
+  --bg: #06090f;
+  --bg-2: #0a101c;
+  --panel: rgba(255, 255, 255, .045);
+  --panel-2: rgba(255, 255, 255, .075);
+  --line: rgba(255, 255, 255, .09);
+  --line-2: rgba(255, 255, 255, .16);
+  --text: #e9eff9;
+  --muted: #93a3ba;
+  --dim: #66758c;
+  --cyan: #38bdf8;
+  --blue: #2563eb;
+  --gold: #fbbf24;
+  --green: #34d399;
+  --red: #fb7185;
+  --mono: "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sans: "Space Grotesk", "Noto Sans SC", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --max: 1180px;
+  --radius: 20px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+::selection { background: rgba(56, 189, 248, .28); color: #fff; }
+a { color: inherit; text-decoration: none; }
+img { max-width: 100%; display: block; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 6px; }
+.skip { position: absolute; left: -9999px; top: 12px; z-index: 999; background: var(--cyan); color: #03121c; padding: 8px 14px; border-radius: 8px; font-weight: 700; }
+.skip:focus { left: 12px; }
+
+/* ── ambient background ─────────────────────────────── */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(900px 600px at 15% -5%, rgba(37, 99, 235, .20), transparent 65%),
+    radial-gradient(800px 600px at 88% 8%, rgba(251, 191, 36, .10), transparent 62%),
+    radial-gradient(900px 700px at 50% 100%, rgba(52, 211, 153, .07), transparent 60%),
+    var(--bg);
+}
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .30;
+  background-image:
+    linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 35%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 35%, transparent 78%);
+}
+
+/* ── nav ────────────────────────────────────────────── */
+.progress { position: fixed; top: 0; left: 0; width: 100%; height: 2px; z-index: 120; transform: scaleX(0); transform-origin: 0 50%; background: linear-gradient(90deg, var(--cyan), var(--gold), var(--green)); }
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 64px; padding: 0 28px;
+  background: rgba(6, 9, 15, .72);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 11px; font-weight: 700; letter-spacing: .01em; }
+.brand-mark {
+  width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--blue), var(--cyan)); color: #02121f;
+  font-family: var(--mono); font-weight: 700; font-size: 13px;
+  box-shadow: 0 0 26px rgba(56, 189, 248, .35);
+}
+.brand small { display: block; color: var(--muted); font-size: 10px; font-weight: 500; letter-spacing: .18em; margin-top: 1px; }
+.nav-links { display: flex; align-items: center; gap: 26px; font-size: 13px; color: var(--muted); }
+.nav-links a { transition: color .2s; }
+.nav-links a:hover { color: var(--text); }
+.nav-cta {
+  display: inline-flex; align-items: center; gap: 8px; padding: 9px 15px; border-radius: 10px;
+  border: 1px solid var(--line-2); background: var(--panel); color: var(--text); font-size: 12px; font-weight: 600;
+  transition: border-color .2s, background .2s, transform .2s;
+}
+.nav-cta:hover { border-color: var(--cyan); background: rgba(56,189,248,.10); transform: translateY(-1px); }
+.nav-cta svg { width: 15px; height: 15px; }
+
+/* ── layout ─────────────────────────────────────────── */
+.wrap { width: min(var(--max), calc(100% - 48px)); margin: 0 auto; }
+section { position: relative; }
+.sec { padding: 110px 0; }
+.sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; margin-bottom: 44px; }
+.sec-tag { font: 600 11px/1 var(--mono); letter-spacing: .22em; color: var(--cyan); text-transform: uppercase; margin-bottom: 14px; }
+.sec-title { position: relative; margin: 0; font-size: clamp(30px, 4.2vw, 50px); line-height: 1.06; letter-spacing: -.035em; font-weight: 600; }
+.sec-title .accent { color: var(--gold); }
+.sec-note { max-width: 380px; color: var(--muted); font-size: 14px; line-height: 1.75; margin: 0; }
+.rough-canvas { display: block; height: 14px; width: 260px; margin-top: 10px; opacity: .70; }
+
+/* ── hero ───────────────────────────────────────────── */
+.hero { min-height: 100vh; display: flex; align-items: center; padding: 120px 0 80px; overflow: hidden; }
+.hero-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+#hero-3d { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .85; }
+#hero-particles { position: absolute; inset: 0; opacity: .5; }
+.hero-inner { position: relative; z-index: 2; }
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 9px; margin-bottom: 26px;
+  font: 600 11px/1 var(--mono); letter-spacing: .20em; color: var(--muted); text-transform: uppercase;
+  padding: 8px 13px; border: 1px solid var(--line); border-radius: 99px; background: rgba(255,255,255,.025);
+}
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px var(--green); animation: pulse 2.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; transform: scale(.8); } }
+h1.hero-title {
+  margin: 0 0 26px; font-size: clamp(42px, 7.2vw, 92px); line-height: .99;
+  letter-spacing: -.055em; font-weight: 600; max-width: 980px;
+}
+.hero-title .grad {
+  background: linear-gradient(100deg, #fff 8%, var(--cyan) 42%, #a5b4fc 68%, var(--gold) 96%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.lede { max-width: 640px; margin: 0 0 34px; font-size: clamp(16px, 1.7vw, 20px); line-height: 1.65; color: var(--muted); }
+.lede b { color: var(--text); font-weight: 600; }
+#typed { color: var(--cyan); font-weight: 600; }
+.typed-cursor { color: var(--gold); }
+.cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 40px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 9px; padding: 13px 21px; border-radius: 12px;
+  font-size: 13px; font-weight: 600; border: 1px solid transparent; transition: transform .2s, box-shadow .2s, background .2s, border-color .2s;
+}
+.btn-primary { background: linear-gradient(135deg, var(--cyan), #60a5fa); color: #04121f; box-shadow: 0 10px 34px rgba(56,189,248,.24); }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 42px rgba(56,189,248,.34); }
+.btn-ghost { border-color: var(--line-2); background: var(--panel); color: var(--text); }
+.btn-ghost:hover { border-color: var(--cyan); background: rgba(56,189,248,.08); }
+.btn svg { width: 16px; height: 16px; }
+.install-chip {
+  display: flex; align-items: center; gap: 12px; max-width: 620px;
+  padding: 12px 14px 12px 16px; border: 1px solid var(--line); border-radius: 12px;
+  background: rgba(4, 8, 14, .62); backdrop-filter: blur(8px);
+  font: 500 12px/1.5 var(--mono); color: #bfe8ff; overflow: hidden;
+}
+.install-chip .prompt { color: var(--green); }
+.install-chip code { flex: 1; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+.install-chip code::-webkit-scrollbar { display: none; }
+.copy-btn { border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 7px; padding: 6px 9px; font-size: 10px; transition: .2s; }
+.copy-btn:hover { color: var(--text); border-color: var(--cyan); }
+.scroll-hint { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); font: 600 9px/1 var(--mono); letter-spacing: .3em; color: var(--dim); z-index: 2; }
+
+/* ── stats ──────────────────────────────────────────── */
+.stats { padding: 0 0 90px; }
+.stat-grid { display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--panel); }
+.stat { padding: 30px 22px; border-right: 1px solid var(--line); position: relative; }
+.stat:last-child { border-right: 0; }
+.stat-num { font-size: clamp(30px, 3.6vw, 46px); font-weight: 600; letter-spacing: -.04em; line-height: 1; }
+.stat-num i { font-style: normal; color: var(--cyan); font-size: .55em; margin-left: 2px; }
+.stat-label { margin-top: 9px; color: var(--muted); font-size: 11px; letter-spacing: .10em; text-transform: uppercase; }
+
+/* ── features ───────────────────────────────────────── */
+.feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.card {
+  position: relative; padding: 26px; border: 1px solid var(--line); border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.018));
+  overflow: hidden; transition: border-color .25s, transform .25s, background .25s;
+}
+.card::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(420px 220px at var(--mx, 50%) var(--my, 0%), rgba(56,189,248,.12), transparent 65%);
+}
+.card:hover { border-color: rgba(56,189,248,.38); transform: translateY(-3px); }
+.card:hover::before { opacity: 1; }
+.card-icon {
+  width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 18px;
+  background: rgba(56,189,248,.10); border: 1px solid rgba(56,189,248,.22); font-size: 19px;
+}
+.card h3 { margin: 0 0 9px; font-size: 17px; letter-spacing: -.015em; }
+.card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.75; }
+.card .tag { display: inline-block; margin-top: 16px; font: 500 10px/1 var(--mono); letter-spacing: .12em; color: var(--gold); text-transform: uppercase; }
+
+/* ── report ─────────────────────────────────────────── */
+.report-grid { display: grid; grid-template-columns: .92fr 1.08fr; gap: 56px; align-items: center; }
+.report-copy p { color: var(--muted); font-size: 14px; line-height: 1.8; }
+.report-list { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 13px; }
+.report-list li { display: flex; gap: 11px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.report-list li::before { content: "▹"; color: var(--cyan); flex: none; }
+.shots { position: relative; min-height: 420px; }
+.shot {
+  position: absolute; border-radius: 14px; border: 1px solid var(--line-2); overflow: hidden;
+  background: #fff; box-shadow: 0 30px 80px rgba(0,0,0,.55);
+}
+.shot img { width: 100%; }
+.shot-main { width: 94%; right: 0; top: 0; transform: rotate(1.6deg); z-index: 3; }
+.shot-sub { width: 72%; left: 0; bottom: -26px; transform: rotate(-2.4deg); z-index: 4; }
+.shot-chip {
+  position: absolute; z-index: 5; right: 4%; bottom: 12%; padding: 9px 12px; border-radius: 10px;
+  background: rgba(4,8,14,.88); border: 1px solid var(--line-2); font: 600 10px/1.4 var(--mono); color: var(--cyan);
+  box-shadow: 0 10px 30px rgba(0,0,0,.4);
+}
+.deck-btn { margin-top: 28px; }
+.reveal-modal {
+  position: fixed; inset: 0; z-index: 300; display: none; place-items: center;
+  background: rgba(3,5,9,.94); backdrop-filter: blur(10px);
+}
+.reveal-modal.open { display: grid; }
+.reveal-modal .reveal { width: min(1180px, 94vw); height: min(680px, 86vh); }
+.deck-close {
+  position: absolute; top: 20px; right: 24px; z-index: 10; padding: 9px 15px; border-radius: 9px;
+  border: 1px solid var(--line-2); background: var(--panel); color: var(--text); font-size: 12px;
+}
+.reveal .slides section { text-align: left; }
+.reveal h2 { font-family: var(--sans); color: #fff; font-size: 40px !important; letter-spacing: -.03em; margin-bottom: 10px !important; }
+.reveal p { color: #a7b6cc; font-size: 15px !important; line-height: 1.7 !important; }
+.reveal img { border-radius: 10px; border: 1px solid rgba(255,255,255,.14); max-height: 440px; margin: 0 auto; }
+.reveal .slide-kicker { font: 600 11px/1 var(--mono); letter-spacing: .2em; color: var(--cyan); text-transform: uppercase; margin-bottom: 14px; }
+
+/* ── panel ──────────────────────────────────────────── */
+.panel-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+.judge {
+  display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--panel); transition: transform .25s, border-color .25s;
+}
+.judge:hover { transform: translateY(-3px); border-color: rgba(251,191,36,.4); }
+.judge img { width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 1px solid var(--line-2); }
+.judge b { display: block; font-size: 12px; font-weight: 600; }
+.judge span { display: block; color: var(--dim); font-size: 9px; font-family: var(--mono); margin-top: 2px; }
+.quote-box {
+  margin-top: 30px; padding: 26px 28px; border-left: 2px solid var(--gold);
+  background: linear-gradient(90deg, rgba(251,191,36,.07), transparent 70%); border-radius: 0 14px 14px 0;
+  color: var(--muted); font-size: 15px; line-height: 1.8;
+}
+.quote-box b { color: var(--text); }
+
+/* ── install ────────────────────────────────────────── */
+.steps { display: grid; gap: 14px; }
+.step {
+  display: grid; grid-template-columns: 42px 1fr; gap: 18px; align-items: start;
+  padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel);
+}
+.step-num { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-2); color: var(--cyan); font: 600 12px/1 var(--mono); }
+.step h4 { margin: 2px 0 9px; font-size: 15px; }
+.step p { margin: 0 0 12px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.code-line {
+  display: flex; align-items: center; gap: 10px; padding: 11px 13px; border-radius: 9px;
+  background: rgba(0,0,0,.35); border: 1px solid var(--line); font: 500 12px/1.5 var(--mono); color: #c9e8ff;
+  overflow-x: auto;
+}
+.code-line code { white-space: nowrap; }
+.code-line .prompt { color: var(--green); }
+.tip { margin-top: 18px; padding: 14px 16px; border: 1px dashed var(--line-2); border-radius: 12px; color: var(--dim); font-size: 12px; line-height: 1.7; }
+.tip a { color: var(--cyan); }
+
+/* ── arch ───────────────────────────────────────────── */
+.arch-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; }
+.crate-map {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px;
+  font: 500 11px/1.4 var(--mono); color: var(--muted);
+}
+.crate { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.025); }
+.crate b { color: var(--text); }
+.crate.hot { border-color: rgba(56,189,248,.3); background: rgba(56,189,248,.06); }
+.arch-copy p { color: var(--muted); font-size: 14px; line-height: 1.8; }
+
+/* ── footer ─────────────────────────────────────────── */
+.footer { border-top: 1px solid var(--line); padding: 40px 0 60px; color: var(--dim); font-size: 12px; }
+.footer-row { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; align-items: center; }
+.footer a { color: var(--muted); }
+.footer a:hover { color: var(--cyan); }
+.disclaimer { margin-top: 18px; max-width: 760px; line-height: 1.7; }
+
+/* ── responsive ─────────────────────────────────────── */
+@media (max-width: 1020px) {
+  .report-grid, .arch-grid { grid-template-columns: 1fr; gap: 40px; }
+  .feature-grid { grid-template-columns: repeat(2, 1fr); }
+  .stat-grid { grid-template-columns: repeat(3, 1fr); }
+  .stat:nth-child(3) { border-right: 0; }
+  .panel-strip { grid-template-columns: repeat(3, 1fr); }
+  .nav-links { display: none; }
+}
+@media (max-width: 680px) {
+  .wrap { width: calc(100% - 32px); }
+  .sec { padding: 74px 0; }
+  .hero { padding-top: 100px; }
+  .feature-grid, .crate-map, .panel-strip { grid-template-columns: 1fr; }
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .stat { border-bottom: 1px solid var(--line); }
+  .stat:nth-child(even) { border-right: 0; }
+  .sec-head { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .shots { min-height: 300px; }
+  .shot-sub { display: none; }
+  .hero-title { font-size: 44px; }
+  .install-chip { font-size: 10px; }
+  .nav { padding: 0 16px; }
+  .eyebrow { font-size: 9px; letter-spacing: .12em; padding: 7px 10px; }
+  #hero-3d { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  #hero-3d, #hero-particles { display: none; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<div class="progress" id="progress"></div>
+
+<header class="nav">
+  <a class="brand" href="#top" aria-label="游资 UZI 首页">
+    <span class="brand-mark">U</span>
+    <span>游资 UZI<small>AI EQUITY RESEARCH</small></span>
+  </a>
+  <nav class="nav-links" aria-label="主导航">
+    <a href="#features">能力</a>
+    <a href="#report">报告</a>
+    <a href="#panel">评审团</a>
+    <a href="#install">安装</a>
+  </nav>
+  <a class="nav-cta" href="https://github.com/heheshang/uzi-skill" target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.2.8-.6v-2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.1.1 1.7 1.2 1.7 1.2 1 1.7 2.6 1.2 3.2.9.1-.7.4-1.2.7-1.5-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0C17.3 4.7 18.3 5 18.3 5c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.3c0 .4.2.7.8.6 4.6-1.5 7.9-5.8 7.9-10.9C23.5 5.7 18.3.5 12 .5z"/></svg>
+    GitHub
+  </a>
+</header>
+
+<main id="main" data-scroll-container>
+  <!-- ── HERO ─────────────────────────────────────────── -->
+  <section class="hero" id="top">
+    <div class="hero-bg" aria-hidden="true">
+      <canvas id="hero-3d"></canvas>
+      <div id="hero-particles"></div>
+    </div>
+    <div class="wrap hero-inner">
+      <div class="eyebrow"><span class="dot"></span> AI-NATIVE EQUITY RESEARCH · 零 API KEY</div>
+      <h1 class="hero-title">让 <span class="grad">66 位投资大佬</span><br>同时替你看一只股票</h1>
+      <p class="lede">输入一个代码，自动<span id="typed">跑完 22 维数据，让 66 位大佬打分。</span></p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#install">
+          开始安装
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/heheshang/uzi-skill" target="_blank" rel="noopener">查看源码</a>
+      </div>
+      <div class="install-chip">
+        <span class="prompt">$</span>
+        <code id="install-cmd">/plugin marketplace add heheshang/uzi-skill</code>
+        <button class="copy-btn" data-copy="#install-cmd" type="button">复制</button>
+      </div>
+    </div>
+    <div class="scroll-hint" aria-hidden="true">SCROLL ↓</div>
+  </section>
+
+  <!-- ── STATS ────────────────────────────────────────── -->
+  <section class="stats">
+    <div class="wrap">
+      <div class="stat-grid">
+        <div class="stat"><div class="stat-num" data-count="22">22</div><div class="stat-label">数据维度</div></div>
+        <div class="stat"><div class="stat-num" data-count="66">66</div><div class="stat-label">投资者评委</div></div>
+        <div class="stat"><div class="stat-num" data-count="242">242</div><div class="stat-label">量化规则</div></div>
+        <div class="stat"><div class="stat-num" data-count="9">9</div><div class="stat-label">投资流派</div></div>
+        <div class="stat"><div class="stat-num" data-count="22">22</div><div class="stat-label">机构方法</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FEATURES ─────────────────────────────────────── -->
+  <section class="sec" id="features">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="sec-tag">01 / CAPABILITIES</div>
+          <h2 class="sec-title">不是聊天机器人，<br>是一套<span class="accent">研究流水线</span></h2>
+          <canvas class="rough-canvas" data-rough aria-hidden="true"></canvas>
+        </div>
+        <p class="sec-note">脚本负责采集与计算，Agent 负责判断与表述；中间有机械自查 gate，critical 不过就不出报告。</p>
+      </div>
+      <div class="feature-grid">
+        <article class="card"><div class="card-icon">🧭</div><h3>22 维深度数据</h3><p>财报、K 线、宏观、同行、产业链、材料、资金流、龙虎榜、情绪、杀猪盘信号……一次采集，统一契约。</p><span class="tag">DATA LAYER</span></article>
+        <article class="card"><div class="card-icon">🎭</div><h3>66 位投资者评审团</h3><p>巴菲特、格雷厄姆、木头姐、赵老哥、股海贼王、Serenity……每人按自己的方法论打分，分歧本身是信息。</p><span class="tag">INVESTOR PANEL</span></article>
+        <article class="card"><div class="card-icon">📐</div><h3>22 种机构方法</h3><p>DCF、Comps、LBO、三表、IC Memo、首次覆盖、催化剂日历、Porter、单位经济、再平衡……</p><span class="tag">MODELING</span></article>
+        <article class="card"><div class="card-icon">🛡️</div><h3>杀猪盘检测</h3><p>8 个信号扫描推广痕迹、异常资金、社区话术与流动性结构，给出 🟢🟡🟠🔴 风险评级。</p><span class="tag">TRAP DETECTOR</span></article>
+        <article class="card"><div class="card-icon">⚡</div><h3>单一 Rust 二进制</h3><p>没有 Python 运行时、没有依赖清单、没有 API key。克隆仓库，<code>./uzi</code> 直接跑。</p><span class="tag">SINGLE BINARY</span></article>
+        <article class="card"><div class="card-icon">🧪</div><h3>逐字节对齐上游</h3><p>与 Python 版做 golden 差分：key 顺序、浮点精度、数组长度全部对拍；回归测试离线可跑。</p><span class="tag">GOLDEN TESTS</span></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── REPORT ───────────────────────────────────────── -->
+  <section class="sec" id="report">
+    <div class="wrap">
+      <div class="report-grid">
+        <div class="report-copy">
+          <div class="sec-tag">02 / THE REPORT</div>
+          <h2 class="sec-title">一份能直接发群的<br><span class="accent">Bloomberg 风格报告</span></h2>
+          <canvas class="rough-canvas" data-rough aria-hidden="true"></canvas>
+          <p style="margin-top:22px">22 维卡片、66 人审判席、世纪分歧、大佬群聊、DCF 敏感性热力图、IC 投委会备忘录、朋友圈竖图与微信群战报——全部离线可看。</p>
+          <ul class="report-list">
+            <li>单文件 HTML · 头像与依赖自动内联</li>
+            <li>浅色 / 暗色主题 · sticky TOC · 术语悬浮</li>
+            <li>分享卡 1080×1920 · 战报 1920×1080</li>
+            <li>critical 自查不过 → 物理上不出 HTML</li>
+          </ul>
+          <button class="btn btn-ghost deck-btn" id="open-deck" type="button">打开演示模式 ↗</button>
+        </div>
+        <div class="shots" data-scroll data-scroll-speed="0.4">
+          <div class="shot shot-main"><img src="docs/screenshots/hero-score.png" alt="报告首页：Alpha Score 与核心结论" loading="eager" decoding="async"></div>
+          <div class="shot shot-sub"><img src="docs/screenshots/dcf-model.png" alt="DCF 5×5 敏感性热力图" loading="lazy" decoding="async"></div>
+          <div class="shot-chip">DCF · ¥15.1 · −29.9%</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PANEL ────────────────────────────────────────── -->
+  <section class="sec" id="panel">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="sec-tag">03 / THE JURY</div>
+          <h2 class="sec-title">巴菲特、赵老哥和股海贼王<br><span class="accent">坐在同一张桌子上</span></h2>
+          <canvas class="rough-canvas" data-rough aria-hidden="true"></canvas>
+        </div>
+        <p class="sec-note">三层评估：真实持仓 → 行业亲和度 → 量化规则。真金白银比公式更有说服力。</p>
+      </div>
+      <div class="panel-strip">
+        <div class="judge"><img src="assets/avatars/buffett.svg" alt="巴菲特"><div><b>沃伦·巴菲特</b><span>VALUE · A</span></div></div>
+        <div class="judge"><img src="assets/avatars/graham.svg" alt="格雷厄姆"><div><b>本杰明·格雷厄姆</b><span>VALUE · A</span></div></div>
+        <div class="judge"><img src="assets/avatars/wood.svg" alt="木头姐"><div><b>木头姐</b><span>GROWTH · B</span></div></div>
+        <div class="judge"><img src="assets/avatars/zhao_lg.svg" alt="赵老哥"><div><b>赵老哥</b><span>YOUZI · F</span></div></div>
+        <div class="judge"><img src="assets/avatars/ghzw.svg" alt="股海贼王"><div><b>股海贼王</b><span>YOUZI · F</span></div></div>
+        <div class="judge"><img src="assets/avatars/serenity.svg" alt="Serenity"><div><b>Serenity</b><span>AI CHOKEPOINT · I</span></div></div>
+      </div>
+      <blockquote class="quote-box">“DCF 说高估 30%，但 LBO 测试显示 PE 买方仍能赚 22% IRR——这个冲突值得琢磨。”<br><b>—— 报告里的冲突金句，不是套话。</b></blockquote>
+    </div>
+  </section>
+
+  <!-- ── INSTALL ──────────────────────────────────────── -->
+  <section class="sec" id="install">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="sec-tag">04 / INSTALL</div>
+          <h2 class="sec-title">三行命令，<br>把 66 位大佬<span class="accent">装进你的 Agent</span></h2>
+          <canvas class="rough-canvas" data-rough aria-hidden="true"></canvas>
+        </div>
+        <p class="sec-note">支持 Claude Code / Codex / Cursor / Gemini CLI / OpenCode / Hermes。市场名是 <b>uzi-rust</b>，不会覆盖上游的 uzi-skill。</p>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div>
+            <h4>添加 marketplace</h4>
+            <p>在 Claude Code 里执行。若你的网络重置 GitHub HTTPS clone，改用下面的 SSH 本地路径方式。</p>
+            <div class="code-line"><span class="prompt">/</span><code id="cmd-1">plugin marketplace add heheshang/uzi-skill</code><button class="copy-btn" data-copy="#cmd-1" type="button">复制</button></div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div>
+            <h4>安装插件</h4>
+            <p>注意 marketplace 后缀是 <b>uzi-rust</b>，与上游的 <b>uzi-skill</b> 共存。</p>
+            <div class="code-line"><span class="prompt">/</span><code id="cmd-2">plugin install stock-deep-analyzer@uzi-rust</code><button class="copy-btn" data-copy="#cmd-2" type="button">复制</button></div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div>
+            <h4>开始分析</h4>
+            <p>安装后直接说“分析 贵州茅台”，或使用完整命令。</p>
+            <div class="code-line"><span class="prompt">/</span><code id="cmd-3">stock-deep-analyzer:analyze-stock 贵州茅台</code><button class="copy-btn" data-copy="#cmd-3" type="button">复制</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="tip">
+        <b>HTTPS clone 被重置？</b> 用 SSH 克隆后从本地路径添加：
+        <div class="code-line" style="margin-top:10px"><span class="prompt">$</span><code id="cmd-ssh">git clone git@github.com:heheshang/uzi-skill.git ~/uzi-skill</code><button class="copy-btn" data-copy="#cmd-ssh" type="button">复制</button></div>
+        <div class="code-line" style="margin-top:8px"><span class="prompt">/</span><code id="cmd-ssh2">plugin marketplace add ~/uzi-skill</code><button class="copy-btn" data-copy="#cmd-ssh2" type="button">复制</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── ARCH ─────────────────────────────────────────── -->
+  <section class="sec">
+    <div class="wrap arch-grid">
+      <div class="arch-copy">
+        <div class="sec-tag">05 / ARCHITECTURE</div>
+        <h2 class="sec-title">一个二进制，<span class="accent">十个 crate</span></h2>
+        <canvas class="rough-canvas" data-rough aria-hidden="true"></canvas>
+        <p style="margin-top:22px">采集、特征、评委、建模、评分、报告、自查、筛选全部编译进 <code>uzi</code>。运行时零外部依赖，数据源失败自动降级，Agent 只读缓存与契约。</p>
+        <p>与上游 Python 版逐字节对齐，golden 差分测试离线可跑。</p>
+      </div>
+      <div class="crate-map">
+        <div class="crate hot"><b>uzi-cli</b> · stage1/stage2</div>
+        <div class="crate"><b>uzi-data</b> · 22 维采集</div>
+        <div class="crate"><b>uzi-features</b> · 108 特征</div>
+        <div class="crate"><b>uzi-investors</b> · 66×242</div>
+        <div class="crate"><b>uzi-models</b> · DCF/Comps/LBO</div>
+        <div class="crate"><b>uzi-pipeline</b> · 评分/合成</div>
+        <div class="crate"><b>uzi-report</b> · HTML/SVG</div>
+        <div class="crate"><b>uzi-review</b> · 17 条自查</div>
+        <div class="crate"><b>uzi-screen</b> · 每日观察榜</div>
+        <div class="crate"><b>uzi-core</b> · 缓存/兼容</div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-row">
+        <div>© 2026 UZI-Skill · MIT License · 上游 <a href="https://github.com/wbh604/UZI-Skill" target="_blank" rel="noopener">wbh604/UZI-Skill</a></div>
+        <div><a href="https://github.com/heheshang/uzi-skill" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/heheshang/uzi-skill#readme" target="_blank" rel="noopener">README</a> · <a href="https://github.com/heheshang/uzi-skill/releases" target="_blank" rel="noopener">Releases</a></div>
+      </div>
+      <p class="disclaimer">本工具只做公开数据整理与分析，不构成投资建议。数据来自免费公开源，可能存在延迟、缺失或错误；任何决策请自行核实并承担风险。</p>
+    </div>
+  </footer>
+</main>
+
+<!-- ── REVEAL DECK ────────────────────────────────────── -->
+<div class="reveal-modal" id="deck-modal" role="dialog" aria-modal="true" aria-label="报告演示">
+  <button class="deck-close" id="close-deck" type="button">关闭 ESC</button>
+  <div class="reveal" id="deck">
+    <div class="slides">
+      <section>
+        <div class="slide-kicker">01 / ALPHA SCORE</div>
+        <h2>一眼看到结论，再决定要不要往下读</h2>
+        <p>综合评分、核心结论、杀猪盘体检与 66 人投票分布。</p>
+        <img src="docs/screenshots/hero-score.png" alt="报告首页">
+      </section>
+      <section>
+        <div class="slide-kicker">02 / THE GREAT DIVIDE</div>
+        <h2>多空分歧本身，就是信息</h2>
+        <p>两派各三轮交锋，把“为什么看多 / 为什么看空”摆在同一页。</p>
+        <img src="docs/screenshots/great-divide.png" alt="世纪分歧">
+      </section>
+      <section>
+        <div class="slide-kicker">03 / INSTITUTIONAL MODELING</div>
+        <h2>DCF · Comps · LBO · IC Memo</h2>
+        <p>WACC 拆解、两段 FCF、终值、5×5 敏感性表，以及投委会三情景回报。</p>
+        <img src="docs/screenshots/dcf-model.png" alt="DCF 模型">
+      </section>
+    </div>
+  </div>
+</div>
+
+<script src="assets/vendor/gsap.min.js"></script>
+<script src="assets/vendor/ScrollTrigger.min.js"></script>
+<script src="assets/vendor/anime.min.js"></script>
+<script src="assets/vendor/particles.min.js"></script>
+<script src="assets/vendor/typed.umd.js"></script>
+<script src="assets/vendor/rough.min.js"></script>
+<script src="assets/vendor/three.min.js"></script>
+<script src="assets/vendor/locomotive-scroll.min.js"></script>
+<script src="assets/vendor/reveal.js"></script>
+<script>
+(function () {
+  "use strict";
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const root = document.documentElement;
+  const main = document.getElementById("main");
+  const has = (name) => typeof window[name] !== "undefined";
+
+  /* ── Locomotive smooth scroll ───────────────────────── */
+  let loco = null;
+  if (!reduced && has("LocomotiveScroll")) {
+    try {
+      loco = new window.LocomotiveScroll({
+        el: main,
+        smooth: true,
+        lerp: 0.085,
+        smartphone: { smooth: false },
+        tablet: { smooth: false }
+      });
+      root.classList.add("has-scroll-smooth");
+      window.__loco = loco;
+    } catch (err) {
+      console.warn("[uzi] locomotive disabled:", err);
+      loco = null;
+    }
+  }
+
+  /* ── GSAP + ScrollTrigger (synced to Locomotive) ────── */
+  let gsap = null;
+  let ScrollTrigger = null;
+  if (has("gsap") && has("ScrollTrigger") && !reduced) {
+    gsap = window.gsap;
+    ScrollTrigger = window.ScrollTrigger;
+    gsap.registerPlugin(ScrollTrigger);
+    if (loco) {
+      const scroller = main;
+      loco.on("scroll", ScrollTrigger.update);
+      ScrollTrigger.scrollerProxy(scroller, {
+        scrollTop(value) {
+          if (arguments.length) {
+            loco.scrollTo(value, { duration: 0, disableLerp: true });
+            return value;
+          }
+          return loco.scroll.instance.scroll.y;
+        },
+        getBoundingClientRect() {
+          return { top: 0, left: 0, width: window.innerWidth, height: window.innerHeight };
+        },
+        pinType: scroller.style.transform ? "transform" : "fixed"
+      });
+      ScrollTrigger.defaults({ scroller });
+      ScrollTrigger.addEventListener("refresh", () => loco.update());
+    }
+
+    // top progress
+    const bar = document.getElementById("progress");
+    ScrollTrigger.create({
+      start: 0,
+      end: "max",
+      onUpdate: (self) => { bar.style.transform = "scaleX(" + self.progress + ")"; }
+    });
+
+    // hero entrance
+    gsap.from(".eyebrow, .hero-title, .lede, .cta-row, .install-chip", {
+      y: 26, opacity: 0, duration: 0.9, ease: "power3.out", stagger: 0.09, delay: 0.15
+    });
+
+    // section reveals
+    document.querySelectorAll(".sec-head, .feature-grid .card, .report-grid > *, .arch-grid > *").forEach((el) => {
+      gsap.from(el, {
+        y: 34, opacity: 0, duration: 0.85, ease: "power3.out",
+        scrollTrigger: { trigger: el, start: "top 86%", once: true }
+      });
+    });
+
+    // counters
+    document.querySelectorAll("[data-count]").forEach((el) => {
+      const target = Number(el.dataset.count || 0);
+      const obj = { v: 0 };
+      ScrollTrigger.create({
+        trigger: el, start: "top 90%", once: true,
+        onEnter: () => gsap.to(obj, {
+          v: target, duration: 1.4, ease: "power2.out",
+          onUpdate: () => { el.textContent = Math.round(obj.v); }
+        })
+      });
+    });
+
+    // screenshot parallax
+    gsap.to(".shot-main", {
+      y: -34, ease: "none",
+      scrollTrigger: { trigger: ".shots", start: "top bottom", end: "bottom top", scrub: true }
+    });
+    gsap.to(".shot-sub", {
+      y: 24, ease: "none",
+      scrollTrigger: { trigger: ".shots", start: "top bottom", end: "bottom top", scrub: true }
+    });
+
+    // rough underlines
+    drawRough();
+    document.querySelectorAll("[data-rough]").forEach((canvas) => {
+      ScrollTrigger.create({ trigger: canvas, start: "top 92%", once: true, onEnter: () => drawOne(canvas) });
+    });
+  } else {
+    // no GSAP: still draw rough lines and leave content visible
+    drawRough();
+  }
+
+  function drawOne(canvas) {
+    if (!has("rough") || canvas.dataset.drawn === "1") return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width < 10) return;
+    const width = Math.min(Math.max(rect.width, 160), 320);
+    canvas.width = Math.round(width * 2);
+    canvas.height = 28;
+    canvas.style.width = width + "px";
+    try {
+      window.rough.canvas(canvas).line(6, 18, canvas.width - 8, 14, {
+        stroke: "#fbbf24", strokeWidth: 1.4, roughness: 2, bowing: 1.2
+      });
+      canvas.dataset.drawn = "1";
+    } catch (_) { /* ignore */ }
+  }
+  function drawRough() {
+    document.querySelectorAll("[data-rough]").forEach(drawOne);
+  }
+
+  /* ── Typed.js ───────────────────────────────────────── */
+  if (!reduced && has("Typed")) {
+    const el = document.getElementById("typed");
+    if (el) {
+      new window.Typed(el, {
+        strings: ["跑完 22 维数据。", "让 66 位大佬打分。", "10 秒给你一份报告。", "覆盖 A 股 / 港股 / 美股 / 加密。"],
+        typeSpeed: 42,
+        backSpeed: 22,
+        backDelay: 1500,
+        loop: true,
+        showCursor: true,
+        cursorChar: "▍"
+      });
+    }
+  } else {
+    const el = document.getElementById("typed");
+    if (el) el.textContent = "跑完 22 维数据，让 66 位大佬打分。";
+  }
+
+  /* ── Particles.js hero ──────────────────────────────── */
+  if (!reduced && has("particlesJS")) {
+    try {
+      window.particlesJS("hero-particles", {
+        particles: {
+          number: { value: 26, density: { enable: true, value_area: 1000 } },
+          color: { value: ["#38bdf8", "#fbbf24", "#34d399"] },
+          shape: { type: "circle" },
+          opacity: { value: 0.35, random: true },
+          size: { value: 1.8, random: true },
+          line_linked: { enable: true, distance: 140, color: "#38bdf8", opacity: 0.12, width: 1 },
+          move: { enable: true, speed: 0.55, direction: "none", random: true, straight: false, out_mode: "out" }
+        },
+        interactivity: {
+          detect_on: "canvas",
+          events: { onhover: { enable: false }, onclick: { enable: false }, resize: true },
+          modes: {}
+        },
+        retina_detect: true
+      });
+    } catch (err) { console.warn("[uzi] particles:", err); }
+  }
+
+  /* ── Three.js hero orb ──────────────────────────────── */
+  if (!reduced && has("THREE")) {
+    try {
+      const canvas = document.getElementById("hero-3d");
+      const THREE = window.THREE;
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 100);
+      camera.position.z = 6.2;
+
+      const group = new THREE.Group();
+      scene.add(group);
+
+      const geo = new THREE.IcosahedronGeometry(1.65, 1);
+      const mesh = new THREE.LineSegments(
+        new THREE.WireframeGeometry(geo),
+        new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.34 })
+      );
+      group.add(mesh);
+      if (window.innerWidth > 900) group.position.x = 1.4;
+
+      const ring = new THREE.LineSegments(
+        new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(2.15, 0)),
+        new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.14 })
+      );
+      group.add(ring);
+
+      const N = 220;
+      const pos = new Float32Array(N * 3);
+      for (let i = 0; i < N * 3; i += 3) {
+        const r = 2.6 + Math.random() * 2.4;
+        const t = Math.random() * Math.PI * 2;
+        const p = Math.acos(2 * Math.random() - 1);
+        pos[i] = r * Math.sin(p) * Math.cos(t);
+        pos[i + 1] = r * Math.sin(p) * Math.sin(t);
+        pos[i + 2] = r * Math.cos(p);
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      const points = new THREE.Points(pGeo, new THREE.PointsMaterial({
+        color: 0x93c5fd, size: 0.035, transparent: true, opacity: 0.7
+      }));
+      group.add(points);
+
+      let px = 0, py = 0, tx = 0, ty = 0;
+      const onMove = (e) => {
+        tx = (e.clientX / window.innerWidth - 0.5) * 0.6;
+        ty = (e.clientY / window.innerHeight - 0.5) * 0.6;
+      };
+      window.addEventListener("pointermove", onMove, { passive: true });
+
+      function resize() {
+        const w = canvas.clientWidth || window.innerWidth;
+        const h = canvas.clientHeight || window.innerHeight;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+      resize();
+      window.addEventListener("resize", resize);
+
+      let visible = true;
+      new IntersectionObserver((entries) => {
+        visible = entries[0].isIntersecting;
+      }, { threshold: 0 }).observe(canvas);
+
+      const clock = new THREE.Clock();
+      function frame() {
+        requestAnimationFrame(frame);
+        if (!visible) return;
+        const t = clock.getElapsedTime();
+        px += (tx - px) * 0.05;
+        py += (ty - py) * 0.05;
+        group.rotation.y = t * 0.18 + px;
+        group.rotation.x = t * 0.09 + py;
+        mesh.rotation.z = t * 0.05;
+        ring.rotation.y = -t * 0.12;
+        points.rotation.y = t * 0.03;
+        renderer.render(scene, camera);
+      }
+      frame();
+    } catch (err) { console.warn("[uzi] three.js:", err); }
+  }
+
+  /* ── Anime.js micro-interactions ────────────────────── */
+  if (!reduced && has("anime")) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        io.unobserve(entry.target);
+        window.anime({
+          targets: entry.target.querySelectorAll(".stat-num, .judge"),
+          translateY: [10, 0],
+          opacity: [0, 1],
+          delay: window.anime.stagger(55),
+          duration: 620,
+          easing: "easeOutQuad"
+        });
+      });
+    }, { threshold: 0.2 });
+    document.querySelectorAll(".stat-grid, .panel-strip").forEach((el) => io.observe(el));
+
+    document.querySelectorAll(".card").forEach((card) => {
+      card.addEventListener("pointerenter", () => {
+        const icon = card.querySelector(".card-icon");
+        if (!icon) return;
+        window.anime.remove(icon);
+        window.anime({ targets: icon, rotate: [0, -8, 8, 0], scale: [1, 1.08, 1], duration: 520, easing: "easeInOutQuad" });
+      });
+    });
+  }
+
+  /* ── card cursor glow ───────────────────────────────── */
+  document.querySelectorAll(".card").forEach((card) => {
+    card.addEventListener("pointermove", (e) => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", ((e.clientX - r.left) / r.width * 100) + "%");
+      card.style.setProperty("--my", ((e.clientY - r.top) / r.height * 100) + "%");
+    });
+  });
+
+  /* ── copy buttons ───────────────────────────────────── */
+  document.querySelectorAll(".copy-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const target = document.querySelector(btn.dataset.copy);
+      if (!target) return;
+      const text = target.textContent.trim();
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (_) {
+        const ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); } catch (e) { /* ignore */ }
+        ta.remove();
+      }
+      const old = btn.textContent;
+      btn.textContent = "已复制";
+      setTimeout(() => { btn.textContent = old; }, 1400);
+    });
+  });
+
+  /* ── nav anchors + Locomotive ───────────────────────── */
+  document.querySelectorAll('a[href^="#"]').forEach((a) => {
+    a.addEventListener("click", (e) => {
+      const id = a.getAttribute("href");
+      const target = id && id.length > 1 ? document.querySelector(id) : null;
+      if (!target) return;
+      e.preventDefault();
+      if (loco) loco.scrollTo(target, { offset: -64 });
+      else target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    });
+  });
+
+  /* ── Reveal.js modal ────────────────────────────────── */
+  const modal = document.getElementById("deck-modal");
+  const openBtn = document.getElementById("open-deck");
+  const closeBtn = document.getElementById("close-deck");
+  let deckReady = false;
+  function openDeck() {
+    if (!modal) return;
+    modal.classList.add("open");
+    if (!deckReady && has("Reveal")) {
+      window.Reveal.initialize({
+        embedded: false, hash: false, controls: true, progress: true,
+        center: true, transition: "slide", backgroundTransition: "fade",
+        width: 1100, height: 620, margin: 0.04,
+        keyboard: true, overview: false, touch: true
+      });
+      deckReady = true;
+    }
+  }
+  function closeDeck() {
+    if (!modal) return;
+    modal.classList.remove("open");
+  }
+  if (openBtn) openBtn.addEventListener("click", openDeck);
+  if (closeBtn) closeBtn.addEventListener("click", closeDeck);
+  if (modal) modal.addEventListener("click", (e) => { if (e.target === modal) closeDeck(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDeck(); });
+})();
+</script>
+</body>
+</html>

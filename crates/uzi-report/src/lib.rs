@@ -37,5 +37,5 @@ pub mod svg;
 pub use assemble::assemble;
 
 pub fn version() -> &'static str {
-    "3.9.5"
+    "3.10.0"
 }

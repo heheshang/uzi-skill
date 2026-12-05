@@ -56,5 +56,5 @@ pub use collect::collect;
 pub use preflight::{autofill_qualitative_via_mx, prepare_target};
 
 pub fn version() -> &'static str {
-    "3.9.5"
+    "3.10.0"
 }

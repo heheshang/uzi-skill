@@ -33,5 +33,5 @@ pub use portfolio::run_portfolio;
 pub use versus::run_versus;
 
 pub fn version() -> &'static str {
-    "3.9.5"
+    "3.10.0"
 }

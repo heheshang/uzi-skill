@@ -3,7 +3,7 @@
 //! Hosts the stage orchestration plus the CLI-side validation modules (depth
 //! profile, agent-review contract, report serving, update check).
 
-pub const VERSION: &str = "3.9.5";
+pub const VERSION: &str = "3.10.0";
 
 pub mod agent_review;
 pub mod methods;

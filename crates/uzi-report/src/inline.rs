@@ -96,10 +96,46 @@ pub fn inline_assets(ticker: &str) -> anyhow::Result<PathBuf> {
         })
         .into_owned();
 
+    let inlined = inline_vendor_assets(&inlined, &report_dir.join("vendor"));
     let out = report_dir.join("full-report-standalone.html");
     std::fs::write(&out, &inlined).with_context(|| format!("writing {}", out.display()))?;
     let _ = (ticker, Path::new(&out));
     Ok(out)
+}
+
+/// Inline `<script src="vendor/...">` and `<link href="vendor/...">` so the
+/// standalone report stays a single offline file. Missing files leave the tag
+/// untouched (the report still works when viewed next to `vendor/`).
+fn inline_vendor_assets(html: &str, vendor_dir: &Path) -> String {
+    static SCRIPT_RE: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"(?s)<script\s+src="(vendor/[^"]+\.js)"></script>"#).unwrap()
+    });
+    static STYLE_RE: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"(?s)<link\s+[^>]*href="(vendor/[^"]+\.css)"[^>]*>"#).unwrap()
+    });
+
+    let with_scripts = SCRIPT_RE
+        .replace_all(html, |caps: &regex::Captures| {
+            let path = vendor_dir.join(&caps[1]["vendor/".len()..]);
+            match std::fs::read_to_string(&path) {
+                Ok(js) => format!(
+                    "<script>\n{}\n</script>",
+                    js.replace("</script", "<\\/script")
+                ),
+                Err(_) => caps[0].to_string(),
+            }
+        })
+        .into_owned();
+
+    STYLE_RE
+        .replace_all(&with_scripts, |caps: &regex::Captures| {
+            let path = vendor_dir.join(&caps[1]["vendor/".len()..]);
+            match std::fs::read_to_string(&path) {
+                Ok(css) => format!("<style>\n{css}\n</style>"),
+                Err(_) => caps[0].to_string(),
+            }
+        })
+        .into_owned()
 }
 
 #[cfg(test)]

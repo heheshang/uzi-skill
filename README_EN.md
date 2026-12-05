@@ -13,7 +13,7 @@
 [![Methods](https://img.shields.io/badge/Institutional%20Methods-22-red)]()
 [![Self-Review](https://img.shields.io/badge/Self--Review-17%20checks-blueviolet)](crates/uzi-review/src/self_review.rs)
 
-**A-share / HK / US deep-analysis engine — with first-class Chinese-market coverage Western terminals don't touch. 66 investors × 9 schools × 22 dimensions × 22 institutional methods, all free data sources, zero API keys. Single Rust binary `uzi`. v3.9.5: FCF = OCF − capex, and the marketplace is renamed `uzi-rust`.**
+**A-share / HK / US deep-analysis engine — with first-class Chinese-market coverage Western terminals don't touch. 66 investors × 9 schools × 22 dimensions × 22 institutional methods, all free data sources, zero API keys. Single Rust binary `uzi`. v3.10.0: rebuilt report + landing-page motion · [live site](https://heheshang.github.io/uzi-skill/).**
 
 **This repository is the Rust re-implementation of the upstream [`wbh604/UZI-Skill`](https://github.com/wbh604/UZI-Skill)** — the whole analysis engine is compiled into one binary (`uzi`) you run from the repository root; the crate workspace lives in `crates/`. Behavior is byte-for-byte aligned with the Python line, locked down by the golden diff tests in [`tools/golden/`](tools/golden/README.md).
 
@@ -64,7 +64,8 @@ The four commands you'll use most (say them to any agent):
 /stock-deep-analyzer:dcf 600519                ← DCF valuation
 ```
 
-> 💡 **Latest stable: v3.9.5** · full history in [Changelog](#-changelog):
+> 💡 **Latest stable: v3.10.0** · full history in [Changelog](#-changelog):
+> - **Rebuilt frontend motion** (v3.10.0): report template now runs Three.js / GSAP + ScrollTrigger / Anime.js / Particles.js / Typed.js / Rough.js from local `assets/vendor/` files, inlined into the standalone HTML; new [GitHub Pages landing page](https://heheshang.github.io/uzi-skill/) with Locomotive Scroll and a Reveal.js deck
 > - **FCF fix** (v3.9.5): `fcf_latest_yi = OCF − capex` (from `CONSTRUCT_LONG_ASSET`), so DCF no longer treats operating cash flow as free cash flow; marketplace renamed `uzi-rust` to coexist with upstream
 > - **66 investors · 9 schools** (v3.7 added a16z Andreessen / Naval / Jensen Huang / Musk / Zhang Lei / Burry / Chanos + the standalone Group-I Serenity) · 242 quantified rules
 > - **Serenity hardening** (v3.8): 8 penalty factors + 3-tier evidence ladder + 8-layer supply-chain scoring
@@ -767,7 +768,8 @@ UZI-Skill/
 │   ├── lhb-analyzer/                   # LHB skill
 │   └── trap-detector/                  # trap skill
 ├── commands/*.md                       # 20 command cards (per-method steps)
-├── assets/                             # report-template.html · avatars/ · data-contracts.md
+├── index.html                          # GitHub Pages landing page (local vendor motion)
+├── assets/                             # report-template.html · avatars/ · vendor/ · data-contracts.md
 │                                       # disclaimer.md · quality-checklist.md
 ├── tools/golden/                       # golden diff tests against the upstream Python output
 ├── tools/skills/verify_docs.py         # doc guard (Rust paths / links / CLI flags / no Python)
@@ -942,6 +944,7 @@ A: If you analyzed "industrial metals / machine tools / industrial machinery" st
 
 | Version | Date | Highlights |
 |---|---|---|
+| **v3.10.0** | 2026-12-05 | **Frontend motion rebuild + landing page** · The report template now uses Three.js (local boot scene), GSAP + ScrollTrigger (progress bar / section rules), Anime.js (metric chips), Particles.js (hero background), Typed.js (kicker), Rough.js (hand-drawn section underlines). All libraries live in `assets/vendor/` and are inlined into the standalone file, preserving the offline single-file report. New `index.html` GitHub Pages landing page: Three.js wireframe orb + Particles.js hero, GSAP counters/reveals, Anime.js micro-interactions, Typed.js rotating copy, Rough.js underlines, Locomotive Scroll, and a Reveal.js report deck. Fixes the `UZI v?` version in the report topbar (wrong plugin.json traversal), the `../tools/...` preview 404 in generated reports, and the fixed-port flaky HTTP server test (ephemeral port + unique temp dir). 456 tests pass. |
 | **v3.9.5** | 2026-12-05 | **FCF semantics fix + marketplace rename** · `1_financials` now emits `capex_yi` / `free_cash_flow_yi` (from `CONSTRUCT_LONG_ASSET`), and `fcf_latest_yi` is the measured `OCF − capex`; `fcf_is_proxy` is `false` only when both components exist, with `fcf_basis=ocf_only` when capex is missing. 002273.SZ DCF moves from ¥33.89 / +37.4% (undervalued) to ¥15.1 / −29.9% (slightly overvalued). Marketplace renamed `uzi-skill` → `uzi-rust` to coexist with upstream `wbh604/UZI-Skill`; README adds an SSH/local-path install path for networks where GitHub HTTPS clone is reset. 456 tests pass. |
 | **v3.9.4** | 2026-08-08 | Front-end display fixes + polish (kimi-k3): null leakage eliminated (policy/capital-flow fields render "—"/"data pending" instead of `None`); mobile chart clipping fixed (sparkline `width:100%` + single-column stacking, scrollable sensitivity tables); governance wording changed to the neutral "no public violation record found"; watchlist card label spacing; tier color bars on dim cards, smooth anchor scrolling, selection color, `:focus-visible` ring, thin scrollbars, viewport fade-in (respects `prefers-reduced-motion`), TOC `scroll-margin`; 3 sub-skills bumped to 3.9.4. |
 | **Unreleased** | 2026-08-05 | Global peer comparison + data-integrity hotfix: auto-discover global candidates by sub-industry and backfill Top-8 annual financials (JP/KR/TW/SG/IN/CA/AU/UK/EU suffixes); original vs USD values separated; peer failure isolation + alternates + 24h cache; report gains target highlight, peer median, global percentile, revenue/margin scatter and detail table, wired into Comps and dim scoring. Plus issue #87/#90 quote-scale, self-peer removal and US TTM fixes. 22 dedicated tests. |
