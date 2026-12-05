@@ -129,6 +129,25 @@
 }
 ```
 
+### 1.0 现金流与 FCF（`1_financials.data`）
+
+| 字段 | 语义 |
+|---|---|
+| `operating_cash_flow_yi` / `ocf_history` | 经营活动现金流量净额（亿元，最新在前） |
+| `capex_yi` | 资本开支 = `CONSTRUCT_LONG_ASSET`（购建固定资产、无形资产和其他长期资产支付的现金），亿元 |
+| `free_cash_flow_yi` | 真实 FCF = `operating_cash_flow_yi − capex_yi`；**capex 缺失时不输出** |
+| `financial_health.fcf_margin` | `OCF / 净利润 × 100`，**不是** FCF margin（历史契约，保留） |
+
+`uzi-features` 的 `extract_features` 把上述数据归一为：
+
+| 字段 | 语义 |
+|---|---|
+| `fcf_latest_yi` | 优先 `OCF − capex`；capex 缺失时回退 OCF；都缺失时回退 `净利润 × 0.8` |
+| `fcf_is_proxy` | `false` 当且仅当 OCF 与 capex 都存在、FCF 是实测值 |
+| `fcf_basis` | `ocf_minus_capex`（两分量齐全）/ `ocf_only`（缺 capex）；OCF 缺失时不写入 |
+| `fcf_positive` | 基于 `fcf_latest_yi` 判断；OCF 缺失时为 `null` |
+| `capex_yi` | 透传 `1_financials.capex_yi`；capex 缺失时为 `null` |
+
 ### 1.1 加密资产（`market="C"`）字段语义
 
 `market="C"` 的行由 `crates/uzi-data/src/crypto.rs` 产出。两件事必须分清：

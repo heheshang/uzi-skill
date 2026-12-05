@@ -20,7 +20,7 @@
 [![Methods](https://img.shields.io/badge/Institutional%20Methods-22-red)]()
 [![Self-Review](https://img.shields.io/badge/Self--Review-17%20checks-blueviolet)](crates/uzi-review/src/self_review.rs)
 
-A 股 / 港股 / 美股 · 个股深度分析引擎 · **66 位评审团 × 9 大流派 × 22 维数据 × 22 种机构方法** · 最新 **v3.9.4**：前端显示修复 + 美化（kimi-k3）· 完整演进见 [更新日志](#-更新日志)
+A 股 / 港股 / 美股 · 个股深度分析引擎 · **66 位评审团 × 9 大流派 × 22 维数据 × 22 种机构方法** · 最新 **v3.9.5**：FCF 语义修复（OCF − capex）+ marketplace 改名 `uzi-rust` · 完整演进见 [更新日志](#-更新日志)
 
 **本仓库是上游 [`wbh604/UZI-Skill`](https://github.com/wbh604/UZI-Skill) 的 Rust 重实现**：把原来一整套 Python 业务代码，重写成**单一二进制 `uzi`**（crate 工作区在 `crates/`）。行为与上游逐字节对齐，差分测试见 [`tools/golden/`](tools/golden/README.md)。
 
@@ -38,7 +38,7 @@ A 股 / 港股 / 美股 · 个股深度分析引擎 · **66 位评审团 × 9 �
 
 | 你用的 agent | 直接丢这句 |
 |---|---|
-| **Claude Code** | `/plugin marketplace add heheshang/uzi-skill` 然后 `/plugin install stock-deep-analyzer@uzi-skill` |
+| **Claude Code** | `/plugin marketplace add heheshang/uzi-skill` 然后 `/plugin install stock-deep-analyzer@uzi-rust` |
 | **Codex / OpenAI CLI** | "按 https://raw.githubusercontent.com/heheshang/uzi-skill/main/.codex/INSTALL.md 装 UZI-Skill，分析 600519" |
 | **Cursor** | `/add-plugin stock-deep-analyzer` |
 | **Gemini CLI** | `gemini extensions install https://github.com/heheshang/uzi-skill` |
@@ -55,7 +55,8 @@ A 股 / 港股 / 美股 · 个股深度分析引擎 · **66 位评审团 × 9 �
 /stock-deep-analyzer:dcf 600519                ← DCF 估值专项
 ```
 
-> 💡 **当前最新稳定版 v3.9.4** · 完整演进见 [更新日志](#-更新日志)：
+> 💡 **当前最新稳定版 v3.9.5** · 完整演进见 [更新日志](#-更新日志)：
+> - **FCF 修复**（v3.9.5）：`fcf_latest_yi = OCF − capex`（读 `CONSTRUCT_LONG_ASSET`），DCF 不再把经营现金流当自由现金流；marketplace 名为 `uzi-rust`，与上游 `uzi-skill` 共存
 > - **66 位评审团 · 9 大流派**（v3.7 新增 a16z Andreessen / Naval / 黄仁勋 / 马斯克 / 高瓴张磊 / Burry / Chanos 等 13 位 + 独立 I 组 Serenity AI 卡位猎手）· 242 条量化规则
 > - **Serenity 严谨化**（v3.8）：8 罚分因子 + 3 级证据阶梯（"有定点量产"≈90 分 vs "仅题材"≈60 分）+ 供应链 8 层分层
 > - **Tier-1 五方法**（v3.8）：`--method ai-readiness` / `earnings-preview` / `model-update` / `returns` / `rebalance`
@@ -117,10 +118,24 @@ A 股 / 港股 / 美股 · 个股深度分析引擎 · **66 位评审团 × 9 �
 
 ```
 /plugin marketplace add heheshang/uzi-skill
-/plugin install stock-deep-analyzer@uzi-skill
+/plugin install stock-deep-analyzer@uzi-rust
 ```
 
 装好后说 `/stock-deep-analyzer:analyze-stock 贵州茅台`。
+
+> 🛠 **加不上 marketplace？** 两个常见原因：
+>
+> 1. **名字冲突**：上游 `wbh604/UZI-Skill` 的 marketplace 也叫 `uzi-skill`。本仓库的 marketplace
+>    名是 **`uzi-rust`**，不会覆盖上游；安装时请用 `stock-deep-analyzer@uzi-rust`。
+> 2. **GitHub HTTPS clone 被重置**：部分网络环境会重置 `git clone https://github.com/...`。
+>    改用 SSH 克隆后从本地路径添加即可：
+>
+>    ```bash
+>    git clone git@github.com:heheshang/uzi-skill.git ~/uzi-skill
+>    # 然后在 Claude Code 里：
+>    /plugin marketplace add ~/uzi-skill
+>    /plugin install stock-deep-analyzer@uzi-rust
+>    ```
 
 > ⚠️ **必须带 `stock-deep-analyzer:` 命名空间前缀**
 >
@@ -976,6 +991,7 @@ A: 2026-04-17 前跑过"工业金属 / 工业母机 / 工业机械"相关股票�
 
 | 版本 | 日期 | 主要变化 |
 |---|---|---|
+| **v3.9.5** | 2026-12-05 | **FCF 语义修复 + marketplace 改名** · ① `1_financials` 新增 `capex_yi` / `free_cash_flow_yi`（来自 `CONSTRUCT_LONG_ASSET`），`fcf_latest_yi` 改为真实 `OCF − capex`；`fcf_is_proxy` 仅在两分量齐全时为 `false`，capex 缺失时显式标记 `fcf_basis=ocf_only`。002273.SZ 的 DCF 从 ¥33.89 / +37.4%（深度低估）修正为 ¥15.1 / −29.9%（略微高估）。② marketplace 名从 `uzi-skill` 改为 `uzi-rust`，避免与上游 `wbh604/UZI-Skill` 冲突；README 增加 GitHub HTTPS clone 被重置时的 SSH 本地路径安装兜底。全量 456 测试通过 |
 | **v3.9.4** | 2026-08-08 | **前端显示修复 + 美化（kimi-k3）** · ① None 泄漏清零：政策面（方向/补贴/监管/反垄断）与资金面"主力资金 20日"在数据源返回 null 时曾直接显示 `None`，现统一兜底为 "—"/"数据暂缺"。② 移动端图表裁切：sparkline SVG 固定 220px 宽度撑破容器（LBO 的 EBITDA 路径/债务偿还、维度卡迷你图），改为 `width:100%` 自适应 + 移动端单列堆叠；敏感性表/机构建模表移动端横向可滚动。③ 治理面措辞："关联交易/违规"此前仅因搜过查询词就显示"未发现"，改为中性"暂无公开违规记录"。④ 抄作业卡片标签与正文粘连，改为标签不换行+留白+正文右对齐。⑤ 美化：维度卡顶部常驻分级色条（高绿/中金/低红）+ hover 高亮、全局平滑锚点滚动、文本选择色、`:focus-visible` 聚焦环、细滚动条、section/卡片进入视口轻浮现（尊重 `prefers-reduced-motion`）、TOC 锚点 `scroll-margin` 防遮挡。⑥ 版本对齐：3 个子 skill（investor-panel/lhb-analyzer/trap-detector）原停在 3.9.2 与主 manifest 不一致，全部统一 bump 到 3.9.4。全量回归通过 |
 | **Unreleased** | 2026-08-05 | **全球同行业绩对比 + 数据完整性 hotfix** · 自动按全球细分行业发现候选并补全 Top 8 年度财务，覆盖日/韩/台/新/印/加/澳/英/欧洲等 Yahoo 交易所后缀；原币与 USD 标准化值分离，跨币种原始市值不混算，同行失败隔离、后备候选递补并缓存 24h。报告新增目标高亮、同行中位数、全球分位、规模/毛利率散点和明细表，结果接入 Comps 与维度评分。同步包含 issue #87/#90 的行情 scale、自身同行剔除和美股 TTM 修复。22 个全球同行专项测试 · 全量回归通过 |
 | **v3.9.3** | 2026-08-07 | **茅台深度实测驱动的数据/渲染修复** · ① 现金流误判：`fcf_positive` 从 OCF/净利比改为真实 FCF，茅台(FCF 658亿)不再显示"现金流为负"；`_ic_risks` 的"行业周期下行"不再无条件追加，仅行业判定衰退时才算。② 同行修复：push2 被反爬时 4_peers 曾只剩自己一行("暂无可比股")——新增 INDUSTRY_PEERS 硬编码同行兜底(白酒→五粮液/泸州老窖/洋河/山西汾酒)，用东财 F10 指标(不走 push2)拉 ROE。③ 渲染修复：评委 pass/fail dict 不再泄漏成内部字面量；4_peers 对比条 `abs(None)` 崩溃；一致目标价不再显示"(None)"。④ deep 档强制 agent 介入 role-play：`--depth deep` 不再 CLI 一把梭，须 Stage 1 → 读 persona → 写 agent_analysis.json(`per_investor_override` 已能真正合并)。⑤ Codex 评审反馈(P1/P2)：`fcf_positive` 优先用真实经营现金流；同行兜底补别名匹配(集成电路→半导体 / 工业金属→有色金属)且被分析股不在同行列表时补 self 行；HK rank-only 的 `peer="—"` 不再被渲染成 0 对比条。45+ 回归测试 |

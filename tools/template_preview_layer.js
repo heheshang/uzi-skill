@@ -55,7 +55,7 @@
       + '66 位评委里 31 人看多、22 人看空，分歧主要集中在「增速能否回到双位数」。',
     MARKET_STATUS: '已收盘', MARKET_STATUS_CLASS: 'closed',
     DATA_FETCHED_AT: '2026-09-13 18:40', GENERATED_AT: '2026-09-13 18:42',
-    PLUGIN_VERSION: '3.9.4',
+    PLUGIN_VERSION: '3.9.5',
     TRAP_COLOR: 'safe', TRAP_EMOJI: '🟢', TRAP_LEVEL: '安全',
     TRAP_RECOMMENDATION: '数据正常，未发现异常推广痕迹',
     DP_TREND: '多头排列 · MA20 上穿 MA60', DP_PRICE: '距 5 年高点 -18%',

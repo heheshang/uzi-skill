@@ -1,8 +1,9 @@
 {
-  "name": "uzi-skill",
+  "name": "uzi-rust",
   "owner": {
     "name": "heheshang"
   },
+  "description": "UZI-Skill 的 Rust 单二进制实现 · A 股 / 港股 / 美股 / 加密资产深度分析 · 66 位投资者评审团 · Bloomberg 风格 HTML 报告",
   "plugins": [
     {
       "name": "stock-deep-analyzer",

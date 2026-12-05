@@ -13,7 +13,7 @@
 [![Methods](https://img.shields.io/badge/Institutional%20Methods-22-red)]()
 [![Self-Review](https://img.shields.io/badge/Self--Review-17%20checks-blueviolet)](crates/uzi-review/src/self_review.rs)
 
-**A-share / HK / US deep-analysis engine — with first-class Chinese-market coverage Western terminals don't touch. 66 investors × 9 schools × 22 dimensions × 22 institutional methods, all free data sources, zero API keys. Single Rust binary `uzi`. v3.9.4: front-end display fixes + polish (kimi-k3).**
+**A-share / HK / US deep-analysis engine — with first-class Chinese-market coverage Western terminals don't touch. 66 investors × 9 schools × 22 dimensions × 22 institutional methods, all free data sources, zero API keys. Single Rust binary `uzi`. v3.9.5: FCF = OCF − capex, and the marketplace is renamed `uzi-rust`.**
 
 **This repository is the Rust re-implementation of the upstream [`wbh604/UZI-Skill`](https://github.com/wbh604/UZI-Skill)** — the whole analysis engine is compiled into one binary (`uzi`) you run from the repository root; the crate workspace lives in `crates/`. Behavior is byte-for-byte aligned with the Python line, locked down by the golden diff tests in [`tools/golden/`](tools/golden/README.md).
 
@@ -47,7 +47,7 @@ So yes — this plugin helps you understand Chinese names like **Alibaba** (`BAB
 
 | Your agent | Paste this |
 |---|---|
-| **Claude Code** | `/plugin marketplace add heheshang/uzi-skill` then `/plugin install stock-deep-analyzer@uzi-skill` |
+| **Claude Code** | `/plugin marketplace add heheshang/uzi-skill` then `/plugin install stock-deep-analyzer@uzi-rust` |
 | **Codex / OpenAI CLI** | "Install UZI-Skill following https://raw.githubusercontent.com/heheshang/uzi-skill/main/.codex/INSTALL.md, then analyze 600519" |
 | **Cursor** | `/add-plugin stock-deep-analyzer` |
 | **Gemini CLI** | `gemini extensions install https://github.com/heheshang/uzi-skill` |
@@ -64,7 +64,8 @@ The four commands you'll use most (say them to any agent):
 /stock-deep-analyzer:dcf 600519                ← DCF valuation
 ```
 
-> 💡 **Latest stable: v3.9.4** · full history in [Changelog](#-changelog):
+> 💡 **Latest stable: v3.9.5** · full history in [Changelog](#-changelog):
+> - **FCF fix** (v3.9.5): `fcf_latest_yi = OCF − capex` (from `CONSTRUCT_LONG_ASSET`), so DCF no longer treats operating cash flow as free cash flow; marketplace renamed `uzi-rust` to coexist with upstream
 > - **66 investors · 9 schools** (v3.7 added a16z Andreessen / Naval / Jensen Huang / Musk / Zhang Lei / Burry / Chanos + the standalone Group-I Serenity) · 242 quantified rules
 > - **Serenity hardening** (v3.8): 8 penalty factors + 3-tier evidence ladder + 8-layer supply-chain scoring
 > - **Tier-1 methods** (v3.8): `--method ai-readiness` / `earnings-preview` / `model-update` / `returns` / `rebalance`
@@ -126,10 +127,25 @@ No matter which agent you use, **one line does it**:
 
 ```
 /plugin marketplace add heheshang/uzi-skill
-/plugin install stock-deep-analyzer@uzi-skill
+/plugin install stock-deep-analyzer@uzi-rust
 ```
 
 Then say `/stock-deep-analyzer:analyze-stock Tencent` or `/stock-deep-analyzer:analyze-stock 00700.HK`.
+
+> 🛠 **Marketplace not adding?** Two common causes:
+>
+> 1. **Name collision**: the upstream `wbh604/UZI-Skill` marketplace is also named `uzi-skill`.
+>    This repo's marketplace is **`uzi-rust`**, so it never overwrites it; install with
+>    `stock-deep-analyzer@uzi-rust`.
+> 2. **GitHub HTTPS clone reset**: some networks reset `git clone https://github.com/...`.
+>    Clone over SSH and add the local path instead:
+>
+>    ```bash
+>    git clone git@github.com:heheshang/uzi-skill.git ~/uzi-skill
+>    # then inside Claude Code:
+>    /plugin marketplace add ~/uzi-skill
+>    /plugin install stock-deep-analyzer@uzi-rust
+>    ```
 
 > ⚠️ **Always use the `stock-deep-analyzer:` namespace prefix**
 >
@@ -926,6 +942,7 @@ A: If you analyzed "industrial metals / machine tools / industrial machinery" st
 
 | Version | Date | Highlights |
 |---|---|---|
+| **v3.9.5** | 2026-12-05 | **FCF semantics fix + marketplace rename** · `1_financials` now emits `capex_yi` / `free_cash_flow_yi` (from `CONSTRUCT_LONG_ASSET`), and `fcf_latest_yi` is the measured `OCF − capex`; `fcf_is_proxy` is `false` only when both components exist, with `fcf_basis=ocf_only` when capex is missing. 002273.SZ DCF moves from ¥33.89 / +37.4% (undervalued) to ¥15.1 / −29.9% (slightly overvalued). Marketplace renamed `uzi-skill` → `uzi-rust` to coexist with upstream `wbh604/UZI-Skill`; README adds an SSH/local-path install path for networks where GitHub HTTPS clone is reset. 456 tests pass. |
 | **v3.9.4** | 2026-08-08 | Front-end display fixes + polish (kimi-k3): null leakage eliminated (policy/capital-flow fields render "—"/"data pending" instead of `None`); mobile chart clipping fixed (sparkline `width:100%` + single-column stacking, scrollable sensitivity tables); governance wording changed to the neutral "no public violation record found"; watchlist card label spacing; tier color bars on dim cards, smooth anchor scrolling, selection color, `:focus-visible` ring, thin scrollbars, viewport fade-in (respects `prefers-reduced-motion`), TOC `scroll-margin`; 3 sub-skills bumped to 3.9.4. |
 | **Unreleased** | 2026-08-05 | Global peer comparison + data-integrity hotfix: auto-discover global candidates by sub-industry and backfill Top-8 annual financials (JP/KR/TW/SG/IN/CA/AU/UK/EU suffixes); original vs USD values separated; peer failure isolation + alternates + 24h cache; report gains target highlight, peer median, global percentile, revenue/margin scatter and detail table, wired into Comps and dim scoring. Plus issue #87/#90 quote-scale, self-peer removal and US TTM fixes. 22 dedicated tests. |
 | **v3.9.3** | 2026-08-07 | Moutai deep-run driven fixes: `fcf_positive` now uses real FCF (Moutai no longer flagged cash-flow negative); industry-cycle risk no longer appended unconditionally; `4_peers` hardcoded industry fallback when push2 is blocked (baijiu → Wuliangye / Luzhou Laojiao / Yanghe / Fenjiu); renderer fixes (no leaked dicts, no `abs(None)` crash, no "(None)" target); `--depth deep` now forces the agent role-play gate. 45+ regression tests. |

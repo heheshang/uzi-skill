@@ -96,7 +96,9 @@ AkShare 占位错误，网络不可用时只返回空集合。
 | `ocf` / `operating_cash_flow` | 缺失 | `"13.5亿"` |
 | `ocf_history` | `null` | `[13.47, 17.87, 12.3, 8.42, 7.09]` |
 | `ocf_to_net_income_ratio` | `null` | `1.15` |
-| `financial_health.fcf_margin` | 缺失 | `115.0` |
+| `capex_yi` | 缺失 | `7.47`（`CONSTRUCT_LONG_ASSET`） |
+| `free_cash_flow_yi` | 缺失 | `6.00`（OCF − capex） |
+| `financial_health.fcf_margin` | 缺失 | `115.0`（OCF/净利，非 FCF margin） |
 | `1_financials` 叶子字段 | 33（含 3 个 `_` 键） | **45，空 0** |
 
 **连带修好的 4 条投资者规则**（`crates/uzi-investors/src/criteria.rs`）：
@@ -112,34 +114,43 @@ AkShare 占位错误，网络不可用时只返回空集合。
 > `known_fcf` 因 `fcf_known=false` 直接 `Err` 跳过（burry 该条根本没评）；
 > `ocf_to_net_income_ratio` 空 → "OCF/净利 0.0 · 大幅背离 · 可能账面利润"（chanos 被冤枉）。
 
-#### ⚠️ 2.1.1 必须知道的副作用：DCF 结论被翻转了，而且翻得更错
+#### ✅ 2.1.1 已修复（2026-12-05）：FCF = OCF − capex
 
-这不是我引入的 bug，但**是我的改动激活的**，必须显式记录：
+原始问题：`fcf_latest_yi` 的取值规则是 **"有现金流量表就用 OCF，否则用 净利润 × 0.8"**
+—— 这个仓库曾把 **OCF 当作 FCF**，而 `fcf_is_proxy` 被置为 `false`，把这个混同掩盖掉了。
 
-`fcf_latest_yi`（`crates/uzi-features/src/stock_features.rs:969-982`）的取值规则是
-**"有现金流量表就用 OCF，否则用 净利润 × 0.8"** —— 也就是说，这个仓库把 **OCF 当作 FCF**。
-
-| | base_fcf | intrinsic/share | 现价 | 安全边际 | 结论 |
+| 口径 | base_fcf | intrinsic/share | 现价 | 安全边际 | 结论 |
 |---|---|---|---|---|---|
-| 修复前（走 proxy 分支） | 9.38 亿 | ¥23.60 | ¥24.67 | −4.3% | ⚪ 基本合理 |
-| 修复后（走真实 OCF 分支） | 13.47 亿 | ¥33.89 | ¥24.67 | **+37.4%** | 🟢 深度低估 |
-| **真实 FCF（OCF − capex）** | **6.00 亿** | **≈¥15.1**（外推） | ¥24.67 | ≈ **−63%** | 深度**高估** |
+| 修复前（2026-09 · proxy 分支） | 9.38 亿 | ¥23.60 | ¥24.67 | −4.3% | ⚪ 基本合理 |
+| 中间状态（2026-09 · OCF 当 FCF） | 13.47 亿 | ¥33.89 | ¥24.67 | **+37.4%** | 🟢 深度低估 |
+| **现在（2026-12-05 · OCF − capex，实跑）** | **6.00 亿** | **¥15.1** | ¥21.54 | **−29.9%** | 🟠 略微高估 |
 
-- capex = `CONSTRUCT_LONG_ASSET` = `746,686,839.5`（7.47 亿）—— **就在我现在已经抓到的那份
-  现金流量表响应里**，只是没被用上。
-- `intrinsic / base_fcf = 2.5160`，修复前后两个观测点**完全相同** → 该 DCF 对 base FCF 严格线性，
-  所以上面的外推是可靠的（但**我没有实跑**，只是按两个点线性外推）。
-- 也就是说：**修复前的旧数字（9.38）反而更接近真实的 6.00；修复后的 13.47 离真相更远。**
-  原因是 OCF ≠ FCF，而 `fcf_is_proxy` 被置为 `false`，把这个混同掩盖掉了。
+- capex = `CONSTRUCT_LONG_ASSET` = `746,686,839.5`（7.47 亿）—— 它一直在现金流量表响应里，
+  只是此前没被读取。
+- 2026-12-05 用 `target/release/uzi 002273.SZ --stage1` 实跑确认：
+  `20_valuation_models.dcf.base_fcf_yi = 6.0`、`intrinsic_per_share = 15.1`、
+  `safety_margin_pct = -29.9`（现价 ¥21.54）。修复前的旧价格 ¥24.67 与今天的现价不同，
+  安全边际数字不可直接横向比较；可比较的是：**结论从"低估"翻到"高估"**。
 
-**待决策**（不建议单方面改）：
+**修复内容**：
 
-- [ ] 选项 A：在 `1_financials` 补 `capex_yi`，并把 `fcf_latest_yi` 改成 `ocf − capex`。
-      **这是唯一算得上"正确"的做法**，但它会偏离上游 Python 的语义，
-      `crates/uzi-features/tests/golden_features.rs` 的逐字节对拍会红。
-- [ ] 选项 B：维持现状，把"OCF 当 FCF"写进契约文档并让报告显式标注 `fcf_is_proxy` 语义。
-- [ ] 无论选哪个，**至少要让报告不再把 OCF 直呼为"自由现金流"** —— 目前
-      `fcf_margin=115.0` 实际是 `OCF/净利`，不是 FCF margin。
+| 层 | 文件 | 改动 |
+|---|---|---|
+| 数据 | `crates/uzi-data/src/fetch/financials.rs` | 新增 `CAPEX_COLUMNS` / `capex_of()`；`apply_operating_cash_flow()` 输出 `capex_yi`、`free_cash_flow_yi`（= OCF − capex）；capex 缺失时**不输出** FCF，绝不拿 OCF 冒充 |
+| 特征 | `crates/uzi-features/src/stock_features.rs` | `fcf_latest_yi` 优先取 OCF − capex；新增 `capex_yi` 与 `fcf_basis`（`ocf_minus_capex` / `ocf_only`，后者表示缺 capex）；`fcf_is_proxy` 只有在**两个分量都齐**时才为 `false`；`fcf_positive` 以真实 FCF 判断 |
+| 测试 | `crates/uzi-data/src/fetch/financials.rs` · `crates/uzi-features/tests/fcf_semantics.rs` | 覆盖 OCF−capex、负 FCF、capex 缺失、净利润代理四种分支 |
+
+> **golden 差分为什么仍然绿**：`tools/golden/fixtures/raw_data_*.json` 的
+> `1_financials` 都没有 `operating_cash_flow_yi`，走的是净利润代理分支，输出与上游逐字节一致。
+> 只有真实 A 股现金流量表数据会进入新路径 —— 这正是需要偏离上游的地方。
+>
+> **未改 `fcf_margin`**：它仍按契约是 `OCF / 净利润 × 100`（`data-sources.md` 已有说明），
+> 报告标签也是中性的"现金流/净利 %"。真正用于 DCF 的字段已经是 `fcf_latest_yi`。
+> 若以后要把投资者规则里的措辞也改掉，需要同步 `criteria_meta.json` 的 pass_msg 与 golden。
+>
+> **仍未处理（下一步）**：`fin_models.rs:96-99` 在 `fcf_latest_yi <= 0` 时会回退到
+> `营收 × 净利率 × 0.8` 的旧代理分支。真实 FCF 为负的公司会因此得到一个基于利润的 DCF，
+> 而不是"FCF 为负"的结论。这是独立的建模决策，本次不改，但需要知道它仍然存在。
 
 ### 2.2 `1_financials` 剩下的资产负债表
 

@@ -966,25 +966,53 @@ pub fn extract_features(raw: &Value, dims: &Value) -> Value {
             ji(0)
         },
     );
+    // FCF = OCF − capex. `1_financials` now emits both components, so the
+    // primary path is a measured FCF; the two fallbacks are explicitly marked
+    // rather than silently presenting OCF as free cash flow.
     let real_ocf_raw = mget(fin, "operating_cash_flow_yi");
     let real_ocf = fv(real_ocf_raw);
-    let fcf_known = !real_ocf_raw.is_null();
-    f.insert("fcf_known".into(), Value::Bool(fcf_known));
+    let ocf_known = !real_ocf_raw.is_null();
+    let capex_raw = mget(fin, "capex_yi");
+    let capex_known = !capex_raw.is_null();
+    let capex = fv(capex_raw);
+
+    let (fcf_latest, fcf_basis) = if ocf_known && capex_known {
+        (round(real_ocf - capex, 2), "ocf_minus_capex")
+    } else if ocf_known {
+        (round(real_ocf, 2), "ocf_only")
+    } else if latest_ni > 0.0 {
+        (round(latest_ni * 0.8, 2), "net_profit_proxy")
+    } else {
+        (0.0, "unavailable")
+    };
+
+    // `fcf_known` keeps its upstream meaning ("cash-flow data is available");
+    // `fcf_is_proxy` is what callers should read to know whether the value is
+    // a measured OCF−capex figure.
+    f.insert("fcf_known".into(), Value::Bool(ocf_known));
     f.insert(
         "fcf_latest_yi".into(),
-        if fcf_known {
-            jf(round(real_ocf, 2))
-        } else if latest_ni > 0.0 {
-            jf(round(latest_ni * 0.8, 2))
-        } else {
+        if !ocf_known && latest_ni <= 0.0 {
             ji(0)
+        } else {
+            jf(fcf_latest)
         },
     );
-    f.insert("fcf_is_proxy".into(), Value::Bool(!fcf_known));
+    f.insert(
+        "fcf_is_proxy".into(),
+        Value::Bool(!(ocf_known && capex_known)),
+    );
+    if ocf_known {
+        f.insert(
+            "capex_yi".into(),
+            if capex_known { jf(capex) } else { Value::Null },
+        );
+        f.insert("fcf_basis".into(), Value::from(fcf_basis));
+    }
     f.insert(
         "fcf_positive".into(),
-        if fcf_known {
-            Value::Bool(real_ocf > 0.0)
+        if ocf_known {
+            Value::Bool(fcf_latest > 0.0)
         } else {
             Value::Null
         },

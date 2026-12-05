@@ -115,11 +115,32 @@ fn drop_all_zero_histories(out: &mut Map<String, Value>) {
     }
 }
 
-/// `_apply_operating_cash_flow(out, df_cf)` — OCF (not true FCF), 亿 units.
+/// The capex line in EastMoney's cash-flow statement:
+/// "购建固定资产、无形资产和其他长期资产支付的现金". The endpoint returns it as
+/// `CONSTRUCT_LONG_ASSET`; the Chinese key is accepted too so a future rename
+/// (or an AkShare-style localized column) keeps working.
+const CAPEX_COLUMNS: &[&str] = &[
+    "CONSTRUCT_LONG_ASSET",
+    "购建固定资产、无形资产和其他长期资产支付的现金",
+];
+
+/// Capex in raw 元 from one cash-flow row, if present.
+fn capex_of(row: &Value) -> Option<f64> {
+    CAPEX_COLUMNS
+        .iter()
+        .find_map(|key| to_float_or_none(row.get(*key)))
+}
+
+/// `_apply_operating_cash_flow(out, df_cf)` — OCF + capex → true FCF, 亿 units.
 ///
-/// `rows` are the cash-flow report rows; upstream reaches this only when
-/// `ak.stock_cash_flow_sheet_by_report_em` responds, which is never in the Rust
-/// port, so the empty slice leaves `out` untouched.
+/// `rows` are the cash-flow report rows (newest-first). Upstream's Python path
+/// reaches this only when `ak.stock_cash_flow_sheet_by_report_em` responds; the
+/// Rust port calls the same endpoint, so real rows are the normal case.
+///
+/// `operating_cash_flow_yi` is OCF. `free_cash_flow_yi` is `OCF − capex`
+/// (`CONSTRUCT_LONG_ASSET`) and is only emitted when capex is present — never
+/// silently substitute OCF for FCF. Consumers that need the distinction see
+/// a missing `capex_yi` and can mark their FCF as a proxy.
 fn apply_operating_cash_flow(out: &mut Map<String, Value>, rows: &[Value]) {
     let mut ocf_history: Vec<f64> = rows
         .iter()
@@ -137,6 +158,16 @@ fn apply_operating_cash_flow(out: &mut Map<String, Value>, rows: &[Value]) {
     out.insert("operating_cash_flow_yi".into(), nf(round(ocf_latest, 2)));
     ocf_history.truncate(6);
     out.insert("ocf_history".into(), json!(ocf_history));
+
+    // True FCF = OCF − capex. Only emit it when the capex line was actually
+    // present; a missing column must not turn OCF into "free cash flow".
+    if let Some(capex) = rows.first().and_then(capex_of).map(|v| round(v / 1e8, 2)) {
+        out.insert("capex".into(), json!(format!("{:.1}亿", capex)));
+        out.insert("capex_yi".into(), nf(capex));
+        let fcf = round(ocf_latest - capex, 2);
+        out.insert("free_cash_flow".into(), json!(format!("{:.1}亿", fcf)));
+        out.insert("free_cash_flow_yi".into(), nf(fcf));
+    }
 
     let np_latest = out
         .get("net_profit_history")
@@ -679,4 +710,62 @@ pub fn main(ticker: &str) -> Result<Value, String> {
         "fallback": fallback,
         "error": error,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cash_row(ocf: f64, capex: Option<f64>) -> Value {
+        let mut row = json!({
+            "REPORT_DATE": "2025-12-31 00:00:00",
+            "经营活动产生的现金流量净额": ocf,
+        });
+        if let Some(capex) = capex {
+            row["CONSTRUCT_LONG_ASSET"] = json!(capex);
+        }
+        row
+    }
+
+    #[test]
+    fn free_cash_flow_is_ocf_minus_capex() {
+        let mut out = Map::new();
+        out.insert("net_profit_history".into(), json!([1_174_000_000.0]));
+        let rows = vec![
+            cash_row(1_347_140_797.7, Some(746_686_839.5)),
+            cash_row(1_787_177_726.51, Some(924_262_115.99)),
+        ];
+
+        apply_operating_cash_flow(&mut out, &rows);
+
+        assert_eq!(out["operating_cash_flow_yi"], json!(13.47));
+        assert_eq!(out["capex_yi"], json!(7.47));
+        assert_eq!(out["free_cash_flow_yi"], json!(6.0));
+        assert_eq!(out["ocf_history"], json!([13.47, 17.87]));
+    }
+
+    #[test]
+    fn missing_capex_does_not_pretend_ocf_is_fcf() {
+        let mut out = Map::new();
+        out.insert("net_profit_history".into(), json!([1_174_000_000.0]));
+        let rows = vec![cash_row(1_347_140_797.7, None)];
+
+        apply_operating_cash_flow(&mut out, &rows);
+
+        assert_eq!(out["operating_cash_flow_yi"], json!(13.47));
+        assert!(!out.contains_key("capex_yi"));
+        assert!(!out.contains_key("free_cash_flow_yi"));
+    }
+
+    #[test]
+    fn accepts_the_chinese_capex_column() {
+        let mut out = Map::new();
+        let mut row = cash_row(1_000_000_000.0, None);
+        row["购建固定资产、无形资产和其他长期资产支付的现金"] = json!(400_000_000.0);
+
+        apply_operating_cash_flow(&mut out, &[row]);
+
+        assert_eq!(out["capex_yi"], json!(4.0));
+        assert_eq!(out["free_cash_flow_yi"], json!(6.0));
+    }
 }

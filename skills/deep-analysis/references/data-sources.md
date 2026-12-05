@@ -97,7 +97,10 @@ viz 需要的字段 → 来源：
 | `dividend_yields` 股息率 | 自算: `dividend / price_at_year_end * 100` | 基于 kline 收盘价 |
 | `financial_health.current_ratio` | 东财 F10 `流动比率` | |
 | `financial_health.debt_ratio` | 东财 F10 `资产负债率(%)` | |
-| `financial_health.fcf_margin` | 自算: `经营现金流 / 净利润 * 100`（现金流字段取自 F10 现金流表；接口缺失则该项判空） | |
+| `financial_health.fcf_margin` | 自算: `经营现金流 / 净利润 * 100`（现金流字段取自 F10 现金流表；接口缺失则该项判空）。**注意：这是 OCF/净利，不是 FCF margin** | |
+| `operating_cash_flow_yi` / `ocf_history` | F10 现金流量表 `经营活动产生的现金流量净额`（`em::cash_flow_report`） | 亿 |
+| `capex_yi` | 同上 → `CONSTRUCT_LONG_ASSET`（购建固定资产、无形资产和其他长期资产支付的现金） | 亿 |
+| `free_cash_flow_yi` | 自算: `operating_cash_flow_yi − capex_yi`；capex 缺失时不输出，绝不拿 OCF 冒充 FCF | 亿 |
 | `financial_health.roic` | 东财 F10 `总资产净利率(%)` | 近似 |
 
 移植出处（源码，运行时不读）：`uzi_data::fetch::financials`（主数据走 `uzi_data::sources` 的 `fetch_financials`）。

@@ -1,7 +1,7 @@
 ---
 name: uzi
 description: A-share, Hong Kong, US stock, and crypto analysis skill for deep research, quick scans, investor panel review, hot-money/LHB analysis, trap detection, valuation, IC memos, and Bloomberg-style HTML reports. Rust implementation of UZI-Skill.
-version: 3.9.4
+version: 3.9.5
 author: FloatFu-true
 license: MIT
 metadata:
@@ -65,7 +65,7 @@ uzi --portfolio p.csv --method rebalance
 与 [`AGENTS.md`](AGENTS.md)。
 
 ```bash
-./uzi --version        # 冒烟：应打印 uzi 3.9.4
+./uzi --version        # 冒烟：应打印 uzi 3.9.5
 ./uzi --preview        # 离线出 mock 报告（验证报告层，不联网）
 
 uzi 600519.SH                             # 一把跑完（快速模式，评委为规则引擎输出）

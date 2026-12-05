@@ -26,7 +26,7 @@ fi
 
 # Build the context message with skill summaries
 CONTEXT="$(cat <<'SKILLS_CONTEXT'
-🎯 游资（UZI）Skills v3.9.4 已加载
+🎯 游资（UZI）Skills v3.9.5 已加载
 
 ## 可用技能
 

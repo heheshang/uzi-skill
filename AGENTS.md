@@ -4,7 +4,7 @@
 
 ---
 
-## 🗺️ Repository Layout & Entrypoints (v3.9.4)
+## 🗺️ Repository Layout & Entrypoints (v3.9.5)
 
 **绝对路径约定 —— 不要自己瞎猜** · 避免 "`run.py` 缺失 / `scripts/` 目录不存在" 这类误解：
 

@@ -65,17 +65,14 @@ pub struct ReportServer {
 
 impl ReportServer {
     pub fn start(report_path: &Path, port: u16) -> std::io::Result<ReportServer> {
-        if port == 0 {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidInput,
-                format!("Invalid HTTP port: {}", port),
-            ));
-        }
         let root = report_path
             .parent()
             .map(Path::to_path_buf)
             .unwrap_or_else(|| PathBuf::from("."));
+        // Port 0 asks the kernel for a free port. The CLI always passes an
+        // explicit port; tests use 0 so parallel runs cannot collide.
         let listener = TcpListener::bind(("127.0.0.1", port))?;
+        let port = listener.local_addr()?.port();
         listener.set_nonblocking(true)?;
 
         let shutdown = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -87,7 +84,22 @@ impl ReportServer {
                     Ok((stream, _)) => {
                         let root = serve_root.clone();
                         std::thread::spawn(move || {
-                            let _ = handle_request(stream, &root);
+                            // A handler error must not reset the connection:
+                            // return a 500 so the client sees a response.
+                            let fallback = stream.try_clone();
+                            if handle_request(stream, &root).is_err() {
+                                if let Ok(mut stream) = fallback {
+                                    let body = b"Internal Server Error";
+                                    let _ = stream.write_all(
+                                        format!(
+                                            "HTTP/1.0 500 Internal Server Error\r\nContent-Length: {}\r\n\r\n",
+                                            body.len()
+                                        )
+                                        .as_bytes(),
+                                    );
+                                    let _ = stream.write_all(body);
+                                }
+                            }
                         });
                     }
                     Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
@@ -321,17 +333,17 @@ mod tests {
 
     #[test]
     fn serves_the_report_over_http() {
-        let dir = std::env::temp_dir().join("uzi_serve_test");
+        // Unique per process + ephemeral port: workspace tests run binaries in
+        // parallel, and fixed paths/ports made this flake under load.
+        let dir = std::env::temp_dir().join(format!("uzi_serve_test_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let report = dir.join("full-report-standalone.html");
         std::fs::write(&report, "<html><body>水晶光电</body></html>").unwrap();
 
-        // Port 0 is rejected like upstream; pick a high fixed port for the test.
-        assert!(ReportServer::start(&report, 0).is_err());
-
-        let server = ReportServer::start(&report, 18899).unwrap();
-        let response = std::net::TcpStream::connect(("127.0.0.1", 18899))
+        let server = ReportServer::start(&report, 0).unwrap();
+        assert_ne!(server.port, 0);
+        let response = std::net::TcpStream::connect(("127.0.0.1", server.port))
             .and_then(|mut s| {
                 use std::io::Write as _;
                 s.write_all(b"GET /full-report-standalone.html HTTP/1.0\r\n\r\n")?;
@@ -347,8 +359,8 @@ mod tests {
         drop(server);
 
         // missing file -> 404
-        let server = ReportServer::start(&report, 18898).unwrap();
-        let response = std::net::TcpStream::connect(("127.0.0.1", 18898))
+        let server = ReportServer::start(&report, 0).unwrap();
+        let response = std::net::TcpStream::connect(("127.0.0.1", server.port))
             .and_then(|mut s| {
                 use std::io::Write as _;
                 s.write_all(b"GET /nope.html HTTP/1.0\r\n\r\n")?;
